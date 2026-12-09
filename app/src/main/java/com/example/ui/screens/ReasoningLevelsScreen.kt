@@ -48,7 +48,6 @@ import com.example.data.model.LevelInfo
 import com.example.ui.components.ExamTopAppBar
 import com.example.ui.components.Pressable3DButton
 import com.example.ui.components.Pressable3DCard
-import com.example.ui.theme.CardBorder
 import com.example.ui.theme.NavyPrimary
 import com.example.ui.theme.OffWhiteBackground
 import com.example.ui.theme.RoyalBlue
@@ -59,6 +58,11 @@ import com.example.util.AppStrings
 import com.example.util.SoundManager
 import kotlinx.coroutines.launch
 
+/**
+ * ReasoningLevelsScreen:
+ * Displays all 10 levels of 'Mental Ability & Reasoning' (Brain-Matrix) under Govt Jobs (JPSC / JSSC).
+ * Level 1 is unlocked by default. Subsequent levels unlock permanently upon scoring >= 5 / 10.
+ */
 @Composable
 fun ReasoningLevelsScreen(
     currentLanguage: String,
@@ -66,6 +70,7 @@ fun ReasoningLevelsScreen(
     currentStreak: Int = 0,
     todayPoints: Int = 0,
     dailyTarget: Int = 15,
+    isGovtJobsContext: Boolean = true,
     onSelectLevel: (Int) -> Unit,
     onBackToHome: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -74,36 +79,70 @@ fun ReasoningLevelsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
+    val screenTitle = if (isGovtJobsContext) {
+        if (currentLanguage == "hi") "मानसिक क्षमता एवं तर्कशक्ति" else "Mental Ability & Reasoning"
+    } else {
+        AppStrings.reasoningTitle(currentLanguage)
+    }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
             ExamTopAppBar(
-                title = AppStrings.reasoningTitle(currentLanguage),
+                title = screenTitle,
+                subtitle = if (isGovtJobsContext) (if (currentLanguage == "hi") "JPSC / JSSC स्तर" else "JPSC / JSSC Levels") else null,
                 currentStreak = currentStreak,
                 todayPoints = todayPoints,
                 dailyTarget = dailyTarget,
+                currentLanguage = currentLanguage,
                 onBackClick = onBackToHome,
                 onSettingsClick = onOpenSettings
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = OffWhiteBackground
+        containerColor = Color(0xFFF1F5F9)
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
+                .testTag("reasoning_levels_list"),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                Column {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 6.dp)
+                ) {
+                    // Badge Header
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = Color(0xFFEDE7F6),
+                        border = BorderStroke(1.dp, Color(0xFFD1C4E9)),
+                        modifier = Modifier.padding(bottom = 10.dp)
+                    ) {
+                        Text(
+                            text = if (currentLanguage == "hi") "मानसिक क्षमता (JPSC / JSSC)" else "MENTAL ABILITY & REASONING",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF512DA8),
+                                fontSize = 11.sp,
+                                letterSpacing = 1.sp
+                            ),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                        )
+                    }
+
                     Text(
-                        text = AppStrings.reasoningTitle(currentLanguage),
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontWeight = FontWeight.Bold,
+                        text = if (currentLanguage == "hi") "तर्कशक्ति अभ्यास स्तर" else "Mental Ability Practice Levels",
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontWeight = FontWeight.ExtraBold,
                             color = TextPrimaryNavy,
-                            fontSize = 24.sp
+                            fontSize = 22.sp,
+                            lineHeight = 28.sp,
+                            letterSpacing = (-0.3).sp
                         ),
                         modifier = Modifier.testTag("reasoning_title")
                     )
@@ -111,14 +150,71 @@ fun ReasoningLevelsScreen(
                     Spacer(modifier = Modifier.height(4.dp))
 
                     Text(
-                        text = AppStrings.selectLevelSubtitle(currentLanguage),
+                        text = if (currentLanguage == "hi")
+                            "प्रत्येक स्तर में 10 महत्वपूर्ण प्रश्न हैं। अगले स्तर को अनलॉक करने के लिए कम से कम 5 अंक (5/10) प्राप्त करें।"
+                        else
+                            "Each level contains 10 MCQs. Score at least 5 to unlock the next level.",
                         style = MaterialTheme.typography.bodyMedium.copy(
                             color = TextSecondaryMuted,
-                            fontSize = 14.sp
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp
                         )
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    // Overall Progress Summary Bar
+                    val completedCount = levels.count { it.isCompleted }
+                    val totalLevels = levels.size.coerceAtLeast(1)
+                    val progressRatio = completedCount.toFloat() / totalLevels.toFloat()
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = if (currentLanguage == "hi") "पाठ्यक्रम प्रगति" else "Curriculum Progress",
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        color = TextPrimaryNavy,
+                                        fontSize = 13.sp
+                                    )
+                                )
+                                Text(
+                                    text = "$completedCount / $totalLevels ${if (currentLanguage == "hi") "पूर्ण" else "Completed"}",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF512DA8),
+                                        fontSize = 12.sp
+                                    )
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(8.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(Color(0xFFEDE7F6))
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(progressRatio)
+                                        .height(8.dp)
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .background(Color(0xFF512DA8))
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -127,20 +223,16 @@ fun ReasoningLevelsScreen(
                 val isCompleted = level.isCompleted
                 val levelLabel = if (currentLanguage == "hi") "स्तर ${level.levelNumber}" else "Level ${level.levelNumber}"
 
-                // Level Selection UI states:
-                // 1. Completed Level: "Level X" with subtle checkmark badge
-                // 2. Unlocked Level: "Level X" with active play button
-                // 3. Locked Level: "Level X" with clean lock icon (🔒), free from point requirement text.
                 val cardBg = when {
-                    isCompleted -> SurfacePureWhite
-                    isUnlocked -> SurfacePureWhite
+                    isCompleted -> Color(0xFFF0FDF4)
+                    isUnlocked -> Color.White
                     else -> Color(0xFFF8FAFC)
                 }
 
                 val borderColor = when {
-                    isCompleted -> Color(0xFF86EFAC) // Subtle green border
-                    isUnlocked -> Color(0xFFCBD5E1)  // Clean slate border
-                    else -> Color(0xFFE2E8F0)        // Neutral muted
+                    isCompleted -> Color(0xFF86EFAC)
+                    isUnlocked -> Color(0xFFE2E8F0)
+                    else -> Color(0xFFE2E8F0)
                 }
 
                 val titleColor = when {
@@ -163,13 +255,11 @@ fun ReasoningLevelsScreen(
                         containerColor = cardBg,
                         selectedBorderColor = Color(0xFF22C55E),
                         unselectedBorderColor = borderColor,
-                        selectedShadowColor = Color(0x4022C55E),
-                        unselectedShadowColor = Color(0x1F000000),
-                        defaultElevation = 4.dp,
-                        selectedElevation = 6.dp,
-                        pressedElevation = 1.5.dp,
-                        pressedScale = 0.965f,
-                        pressedTranslationY = 2.dp
+                        selectedShadowColor = Color(0x3322C55E),
+                        unselectedShadowColor = Color(0x1F0F172A),
+                        defaultElevation = 3.dp,
+                        selectedElevation = 5.dp,
+                        pressedElevation = 1.dp
                     ) {
                         Row(
                             modifier = Modifier
@@ -178,60 +268,75 @@ fun ReasoningLevelsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically
+                            Column(
+                                modifier = Modifier.weight(1f, fill = false)
                             ) {
-                                Text(
-                                    text = levelLabel,
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        color = titleColor,
-                                        fontSize = 17.sp
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = levelLabel,
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            color = titleColor,
+                                            fontSize = 17.sp
+                                        )
                                     )
-                                )
 
-                                // Subtle Completed checkmark badge
-                                if (isCompleted) {
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Surface(
-                                        shape = RoundedCornerShape(6.dp),
-                                        color = Color(0xFFDCFCE7),
-                                        border = BorderStroke(1.dp, Color(0xFF86EFAC))
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                            verticalAlignment = Alignment.CenterVertically
+                                    if (isCompleted) {
+                                        Spacer(modifier = Modifier.width(10.dp))
+                                        Surface(
+                                            shape = RoundedCornerShape(6.dp),
+                                            color = Color(0xFFDCFCE7),
+                                            border = BorderStroke(1.dp, Color(0xFF86EFAC))
                                         ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Check,
-                                                contentDescription = "Completed",
-                                                tint = Color(0xFF16A34A),
-                                                modifier = Modifier.size(13.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(3.dp))
-                                            Text(
-                                                text = if (currentLanguage == "hi") "पूर्ण" else "Completed",
-                                                style = MaterialTheme.typography.labelSmall.copy(
-                                                    color = Color(0xFF15803D),
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontSize = 11.sp
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Check,
+                                                    contentDescription = "Completed",
+                                                    tint = Color(0xFF16A34A),
+                                                    modifier = Modifier.size(13.dp)
                                                 )
-                                            )
+                                                Spacer(modifier = Modifier.width(3.dp))
+                                                Text(
+                                                    text = if (currentLanguage == "hi") "उत्तीर्ण" else "PASSED",
+                                                    style = MaterialTheme.typography.labelSmall.copy(
+                                                        color = Color(0xFF15803D),
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontSize = 11.sp
+                                                    )
+                                                )
+                                            }
                                         }
                                     }
                                 }
+
+                                if (level.title.isNotEmpty()) {
+                                    Spacer(modifier = Modifier.height(3.dp))
+                                    Text(
+                                        text = level.title,
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            color = TextSecondaryMuted,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    )
+                                }
                             }
 
-                            // Right-side 3D indicator:
                             if (isCompleted) {
                                 Pressable3DButton(
                                     onClick = {
                                         SoundManager.playTap()
                                         onSelectLevel(level.levelNumber)
                                     },
-                                    size = 34.dp,
+                                    size = 36.dp,
                                     buttonColor = Color(0xFF22C55E),
-                                    depthShadowColor = Color(0x4016A34A)
+                                    depthShadowColor = Color(0x4016A34A),
+                                    modifier = Modifier.testTag("reasoning_play_btn_${level.levelNumber}")
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Check,
@@ -246,13 +351,14 @@ fun ReasoningLevelsScreen(
                                         SoundManager.playTap()
                                         onSelectLevel(level.levelNumber)
                                     },
-                                    size = 34.dp,
-                                    buttonColor = NavyPrimary,
-                                    depthShadowColor = Color(0x400F172A)
+                                    size = 36.dp,
+                                    buttonColor = Color(0xFF512DA8),
+                                    depthShadowColor = Color(0x40311B92),
+                                    modifier = Modifier.testTag("reasoning_start_btn_${level.levelNumber}")
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.PlayArrow,
-                                        contentDescription = "Play",
+                                        contentDescription = "Start",
                                         tint = Color.White,
                                         modifier = Modifier.size(20.dp)
                                     )
@@ -261,7 +367,7 @@ fun ReasoningLevelsScreen(
                         }
                     }
                 } else {
-                    // Locked Card: Static and non-reactive, debossed inset style
+                    // Locked Card
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -290,18 +396,33 @@ fun ReasoningLevelsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(
-                                text = levelLabel,
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    color = titleColor,
-                                    fontSize = 17.sp
+                            Column(
+                                modifier = Modifier.weight(1f, fill = false)
+                            ) {
+                                Text(
+                                    text = levelLabel,
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        color = titleColor,
+                                        fontSize = 17.sp
+                                    )
                                 )
-                            )
+                                if (level.title.isNotEmpty()) {
+                                    Spacer(modifier = Modifier.height(3.dp))
+                                    Text(
+                                        text = level.title,
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            color = Color(0xFF94A3B8),
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Normal
+                                        )
+                                    )
+                                }
+                            }
 
                             Box(
                                 modifier = Modifier
-                                    .size(34.dp)
+                                    .size(36.dp)
                                     .background(Color(0xFFE2E8F0), CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -309,7 +430,7 @@ fun ReasoningLevelsScreen(
                                     imageVector = Icons.Default.Lock,
                                     contentDescription = "Locked",
                                     tint = Color(0xFF94A3B8),
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(17.dp)
                                 )
                             }
                         }

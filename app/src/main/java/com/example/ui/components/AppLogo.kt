@@ -1,6 +1,10 @@
 package com.example.ui.components
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -10,41 +14,64 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.ui.theme.BrandBlue
 
 /**
- * Reusable single official brand App Logo for Quiz4Exam featuring the unified
- * royal-blue squircle with the crisp white graduation cap matching the app icon everywhere.
+ * Reusable official brand App Logo for Quiz4Exam featuring a rounded-square container
+ * and crisp graduation cap vector.
  */
 @Composable
 fun AppLogo(
     modifier: Modifier = Modifier,
     size: Dp = 44.dp,
-    elevation: Dp = 4.dp
+    elevation: Dp = 4.dp,
+    cornerRadius: Dp = size * 0.28f,
+    containerColor: Color = BrandBlue,
+    iconSize: Dp = size * 0.58f,
+    border: BorderStroke? = null,
+    @DrawableRes iconResId: Int = R.drawable.ic_graduation_cap_white,
+    iconTint: Color? = null
 ) {
-    val cornerRadius = size * 0.28f
+    val shape = RoundedCornerShape(cornerRadius)
 
     Box(
         modifier = modifier
             .size(size)
-            .shadow(
-                elevation = elevation,
-                shape = RoundedCornerShape(cornerRadius),
-                ambientColor = Color(0xFF0066FF).copy(alpha = 0.25f),
-                spotColor = Color(0xFF0066FF).copy(alpha = 0.35f)
+            .then(
+                if (elevation > 0.dp) {
+                    Modifier.shadow(
+                        elevation = elevation,
+                        shape = shape,
+                        ambientColor = Color.Black.copy(alpha = 0.16f),
+                        spotColor = Color.Black.copy(alpha = 0.22f)
+                    )
+                } else {
+                    Modifier
+                }
             )
-            .clip(RoundedCornerShape(cornerRadius)),
+            .clip(shape)
+            .background(containerColor)
+            .then(
+                if (border != null) {
+                    Modifier.border(border, shape)
+                } else {
+                    Modifier
+                }
+            ),
         contentAlignment = Alignment.Center
     ) {
         Image(
-            painter = painterResource(id = R.drawable.ic_quiz4exam_logo),
+            painter = painterResource(id = iconResId),
             contentDescription = "Quiz4Exam Official Logo",
             contentScale = ContentScale.Fit,
-            modifier = Modifier.size(size)
+            colorFilter = iconTint?.let { ColorFilter.tint(it) },
+            modifier = Modifier.size(iconSize)
         )
     }
 }

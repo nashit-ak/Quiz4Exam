@@ -52,6 +52,26 @@ object SoundManager {
     }
 
     /**
+     * Plays a subtle low feedback tone for locked items (40ms).
+     */
+    fun playLock() {
+        if (!isEnabled) return
+        scope.launch {
+            try {
+                val samples = generateTone(
+                    frequency = 280.0,
+                    durationMs = 40,
+                    decayRate = 25.0,
+                    volume = 0.4f
+                )
+                playPcm(samples)
+            } catch (e: Throwable) {
+                Log.w(TAG, "Lock sound error: ${e.message}")
+            }
+        }
+    }
+
+    /**
      * Plays a pleasant bubble-pop sound when an option is selected (50ms).
      */
     fun playOptionSelected() {
@@ -158,7 +178,7 @@ object SoundManager {
         return samples
     }
 
-    private fun playPcm(pcm: ShortArray) {
+    private suspend fun playPcm(pcm: ShortArray) {
         if (pcm.isEmpty()) return
         val bufferSize = pcm.size * 2
         var track: AudioTrack? = null
@@ -184,7 +204,7 @@ object SoundManager {
             track.write(pcm, 0, pcm.size)
             track.play()
             val durationMs = (pcm.size * 1000L) / SAMPLE_RATE + 40L
-            Thread.sleep(durationMs)
+            kotlinx.coroutines.delay(durationMs)
         } catch (_: Throwable) {
             // Silently fallback if audio track is unavailable
         } finally {

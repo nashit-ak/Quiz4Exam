@@ -35,3 +35,24 @@ data class DayTargetProgress(
     val isToday: Boolean,
     val isAchieved: Boolean
 )
+
+/**
+ * Model representing user streak and points progress.
+ */
+data class UserStreakData(
+    val currentStreak: Int = 0,
+    val dailyPoints: Int = 0,
+    val targetPoints: Int = 15,
+    val totalPoints: Int = 0,
+    val lastActiveDate: String = ""
+)
+
+/**
+ * Model representing subject level unlock and completion progress.
+ */
+data class SubjectProgress(
+    val subjectId: String,
+    val unlockedLevels: Set<Int> = setOf(1),
+    val completedLevels: Set<Int> = emptySet(),
+    val highestScores: Map<Int, Int> = emptyMap()
+)

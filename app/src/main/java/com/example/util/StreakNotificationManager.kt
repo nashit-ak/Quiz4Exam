@@ -43,6 +43,67 @@ object StreakNotificationManager {
     const val REMINDER_HOUR = 19 // 7:00 PM
     const val REMINDER_MINUTE = 0
     const val DAILY_GOAL_POINTS = 15
+    private const val PREFS_NAME = "quiz4exam_offline_prefs"
+    private const val KEY_DAILY_REMINDERS_ENABLED = "daily_reminders_enabled"
+
+    fun hasNotificationPermission(context: Context): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true
+        }
+    }
+
+    fun isDailyReminderEnabled(context: Context): Boolean {
+        return try {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            if (prefs.contains(KEY_DAILY_REMINDERS_ENABLED)) {
+                prefs.getBoolean(KEY_DAILY_REMINDERS_ENABLED, false)
+            } else {
+                // On Android 13+, only treat as enabled once runtime POST_NOTIFICATIONS is granted
+                hasNotificationPermission(context)
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun setDailyReminderEnabled(context: Context, enabled: Boolean) {
+        try {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            prefs.edit().putBoolean(KEY_DAILY_REMINDERS_ENABLED, enabled).apply()
+            if (enabled) {
+                scheduleDailyStreakReminder(context)
+            } else {
+                cancelDailyStreakReminder(context)
+            }
+        } catch (_: Throwable) {
+            // Safe fallback
+        }
+    }
+
+    fun cancelDailyStreakReminder(context: Context) {
+        try {
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+            val intent = Intent(context, StreakReminderReceiver::class.java).apply {
+                action = ACTION_STREAK_REMINDER
+            }
+            val pendingIntent = PendingIntent.getBroadcast(
+                context,
+                ALARM_REQUEST_CODE,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            alarmManager?.cancel(pendingIntent)
+            pendingIntent.cancel()
+            NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
+        } catch (_: Throwable) {
+            // Safe fallback
+        }
+    }
 
     /**
      * Initializes the notification channel on Android 8.0+ (API 26+).
@@ -91,6 +152,9 @@ object StreakNotificationManager {
      * If today's 15-point goal is already achieved, schedules for tomorrow at 7:00 PM.
      */
     fun scheduleDailyStreakReminder(context: Context) {
+        if (!isDailyReminderEnabled(context) || !hasNotificationPermission(context)) {
+            return
+        }
         createNotificationChannel(context)
 
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
@@ -119,7 +183,21 @@ object StreakNotificationManager {
         }
 
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                if (alarmManager.canScheduleExactAlarms()) {
+                    alarmManager.setAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP,
+                        target.timeInMillis,
+                        pendingIntent
+                    )
+                } else {
+                    alarmManager.set(
+                        AlarmManager.RTC_WAKEUP,
+                        target.timeInMillis,
+                        pendingIntent
+                    )
+                }
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 alarmManager.setAndAllowWhileIdle(
                     AlarmManager.RTC_WAKEUP,
                     target.timeInMillis,
@@ -132,7 +210,7 @@ object StreakNotificationManager {
                     pendingIntent
                 )
             }
-        } catch (_: SecurityException) {
+        } catch (_: Throwable) {
             // Graceful silent fallback
         }
     }
@@ -158,6 +236,9 @@ object StreakNotificationManager {
      * Displays the local push notification if today's goal is not yet achieved.
      */
     fun showStreakNotification(context: Context) {
+        if (!isDailyReminderEnabled(context)) {
+            return
+        }
         createNotificationChannel(context)
 
         // Intelligent check: suppress if goal already satisfied today

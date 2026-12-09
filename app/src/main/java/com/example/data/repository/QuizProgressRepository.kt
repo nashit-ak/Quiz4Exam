@@ -30,6 +30,24 @@ class QuizProgressRepository(context: Context) {
     private val _progressMap = MutableStateFlow<Map<Int, LevelProgress>>(loadAllProgress())
     val progressMap: StateFlow<Map<Int, LevelProgress>> = _progressMap.asStateFlow()
 
+    private val _jharkhandGkProgressMap = MutableStateFlow<Map<Int, LevelProgress>>(loadJharkhandGkProgress())
+    val jharkhandGkProgressMap: StateFlow<Map<Int, LevelProgress>> = _jharkhandGkProgressMap.asStateFlow()
+
+    private val _generalStudiesProgressMap = MutableStateFlow<Map<Int, LevelProgress>>(loadGeneralStudiesProgress())
+    val generalStudiesProgressMap: StateFlow<Map<Int, LevelProgress>> = _generalStudiesProgressMap.asStateFlow()
+
+    private val _generalLanguageProgressMap = MutableStateFlow<Map<Int, LevelProgress>>(loadGeneralLanguageProgress())
+    val generalLanguageProgressMap: StateFlow<Map<Int, LevelProgress>> = _generalLanguageProgressMap.asStateFlow()
+
+    private val _regionalLanguageProgressMap = MutableStateFlow<Map<Int, LevelProgress>>(loadRegionalLanguageProgress())
+    val regionalLanguageProgressMap: StateFlow<Map<Int, LevelProgress>> = _regionalLanguageProgressMap.asStateFlow()
+
+    private val _quantMathProgressMap = MutableStateFlow<Map<Int, LevelProgress>>(loadQuantMathProgress())
+    val quantMathProgressMap: StateFlow<Map<Int, LevelProgress>> = _quantMathProgressMap.asStateFlow()
+
+    private val _computerProgressMap = MutableStateFlow<Map<Int, LevelProgress>>(loadComputerProgress())
+    val computerProgressMap: StateFlow<Map<Int, LevelProgress>> = _computerProgressMap.asStateFlow()
+
     private val _totalPoints = MutableStateFlow<Int>(loadTotalPoints())
     val totalPoints: StateFlow<Int> = _totalPoints.asStateFlow()
 
@@ -81,6 +99,216 @@ class QuizProgressRepository(context: Context) {
             )
         }
         return map
+    }
+
+    private fun loadJharkhandGkProgress(): Map<Int, LevelProgress> {
+        val map = mutableMapOf<Int, LevelProgress>()
+        for (lvl in 1..10) {
+            val isPassed = prefs.getBoolean("jharkhand_gk_lvl_${lvl}_passed", false)
+            val hasAttempted = prefs.getBoolean("jharkhand_gk_lvl_${lvl}_attempted", isPassed)
+            val highestScore = prefs.getInt("jharkhand_gk_lvl_${lvl}_high_score", 0)
+            val lastScore = prefs.getInt("jharkhand_gk_lvl_${lvl}_last_score", 0)
+            map[lvl] = LevelProgress(
+                levelNumber = lvl,
+                isCompleted = isPassed,
+                highestScore = highestScore,
+                lastAttemptScore = lastScore,
+                hasAttempted = hasAttempted
+            )
+        }
+        return map
+    }
+
+    private fun loadGeneralStudiesProgress(): Map<Int, LevelProgress> {
+        val map = mutableMapOf<Int, LevelProgress>()
+        for (lvl in 1..10) {
+            val isPassed = prefs.getBoolean("general_studies_lvl_${lvl}_passed", false)
+            val hasAttempted = prefs.getBoolean("general_studies_lvl_${lvl}_attempted", isPassed)
+            val highestScore = prefs.getInt("general_studies_lvl_${lvl}_high_score", 0)
+            val lastScore = prefs.getInt("general_studies_lvl_${lvl}_last_score", 0)
+            map[lvl] = LevelProgress(
+                levelNumber = lvl,
+                isCompleted = isPassed,
+                highestScore = highestScore,
+                lastAttemptScore = lastScore,
+                hasAttempted = hasAttempted
+            )
+        }
+        return map
+    }
+
+    fun isGeneralStudiesLevelPassed(levelNumber: Int): Boolean {
+        return _generalStudiesProgressMap.value[levelNumber]?.isCompleted == true ||
+                prefs.getBoolean("general_studies_lvl_${levelNumber}_passed", false)
+    }
+
+    fun isGeneralStudiesLevelUnlocked(levelNumber: Int): Boolean {
+        if (levelNumber <= 1) return true
+        if (prefs.getBoolean("general_studies_lvl_${levelNumber}_unlocked", false)) {
+            return true
+        }
+        val prevLevel = levelNumber - 1
+        val prevProgress = _generalStudiesProgressMap.value[prevLevel]
+        val prevHighScore = prevProgress?.highestScore ?: prefs.getInt("general_studies_lvl_${prevLevel}_high_score", 0)
+        val prevPassed = prevProgress?.isCompleted == true || prefs.getBoolean("general_studies_lvl_${prevLevel}_passed", false)
+        return prevHighScore >= 5 || prevPassed
+    }
+
+    private fun loadGeneralLanguageProgress(): Map<Int, LevelProgress> {
+        val map = mutableMapOf<Int, LevelProgress>()
+        for (lvl in 1..10) {
+            val isPassed = prefs.getBoolean("general_language_lvl_${lvl}_passed", false)
+            val hasAttempted = prefs.getBoolean("general_language_lvl_${lvl}_attempted", isPassed)
+            val highestScore = prefs.getInt("general_language_lvl_${lvl}_high_score", 0)
+            val lastScore = prefs.getInt("general_language_lvl_${lvl}_last_score", 0)
+            map[lvl] = LevelProgress(
+                levelNumber = lvl,
+                isCompleted = isPassed,
+                highestScore = highestScore,
+                lastAttemptScore = lastScore,
+                hasAttempted = hasAttempted
+            )
+        }
+        return map
+    }
+
+    fun isGeneralLanguageLevelPassed(levelNumber: Int): Boolean {
+        return _generalLanguageProgressMap.value[levelNumber]?.isCompleted == true ||
+                prefs.getBoolean("general_language_lvl_${levelNumber}_passed", false)
+    }
+
+    fun isGeneralLanguageLevelUnlocked(levelNumber: Int): Boolean {
+        if (levelNumber <= 1) return true
+        if (prefs.getBoolean("general_language_lvl_${levelNumber}_unlocked", false)) {
+            return true
+        }
+        val prevLevel = levelNumber - 1
+        val prevProgress = _generalLanguageProgressMap.value[prevLevel]
+        val prevHighScore = prevProgress?.highestScore ?: prefs.getInt("general_language_lvl_${prevLevel}_high_score", 0)
+        val prevPassed = prevProgress?.isCompleted == true || prefs.getBoolean("general_language_lvl_${prevLevel}_passed", false)
+        return prevHighScore >= 5 || prevPassed
+    }
+
+    private fun loadRegionalLanguageProgress(): Map<Int, LevelProgress> {
+        val map = mutableMapOf<Int, LevelProgress>()
+        for (lvl in 1..10) {
+            val isPassed = prefs.getBoolean("regional_language_lvl_${lvl}_passed", false)
+            val hasAttempted = prefs.getBoolean("regional_language_lvl_${lvl}_attempted", isPassed)
+            val highestScore = prefs.getInt("regional_language_lvl_${lvl}_high_score", 0)
+            val lastScore = prefs.getInt("regional_language_lvl_${lvl}_last_score", 0)
+            map[lvl] = LevelProgress(
+                levelNumber = lvl,
+                isCompleted = isPassed,
+                highestScore = highestScore,
+                lastAttemptScore = lastScore,
+                hasAttempted = hasAttempted
+            )
+        }
+        return map
+    }
+
+    fun isRegionalLanguageLevelPassed(levelNumber: Int): Boolean {
+        return _regionalLanguageProgressMap.value[levelNumber]?.isCompleted == true ||
+                prefs.getBoolean("regional_language_lvl_${levelNumber}_passed", false)
+    }
+
+    fun isRegionalLanguageLevelUnlocked(levelNumber: Int): Boolean {
+        if (levelNumber <= 1) return true
+        if (prefs.getBoolean("regional_language_lvl_${levelNumber}_unlocked", false)) {
+            return true
+        }
+        val prevLevel = levelNumber - 1
+        val prevProgress = _regionalLanguageProgressMap.value[prevLevel]
+        val prevHighScore = prevProgress?.highestScore ?: prefs.getInt("regional_language_lvl_${prevLevel}_high_score", 0)
+        val prevPassed = prevProgress?.isCompleted == true || prefs.getBoolean("regional_language_lvl_${prevLevel}_passed", false)
+        return prevHighScore >= 5 || prevPassed
+    }
+
+    private fun loadQuantMathProgress(): Map<Int, LevelProgress> {
+        val map = mutableMapOf<Int, LevelProgress>()
+        for (lvl in 1..10) {
+            val isPassed = prefs.getBoolean("quant_math_lvl_${lvl}_passed", false)
+            val hasAttempted = prefs.getBoolean("quant_math_lvl_${lvl}_attempted", isPassed)
+            val highestScore = prefs.getInt("quant_math_lvl_${lvl}_high_score", 0)
+            val lastScore = prefs.getInt("quant_math_lvl_${lvl}_last_score", 0)
+            map[lvl] = LevelProgress(
+                levelNumber = lvl,
+                isCompleted = isPassed,
+                highestScore = highestScore,
+                lastAttemptScore = lastScore,
+                hasAttempted = hasAttempted
+            )
+        }
+        return map
+    }
+
+    fun isQuantMathLevelPassed(levelNumber: Int): Boolean {
+        return _quantMathProgressMap.value[levelNumber]?.isCompleted == true ||
+                prefs.getBoolean("quant_math_lvl_${levelNumber}_passed", false)
+    }
+
+    fun isQuantMathLevelUnlocked(levelNumber: Int): Boolean {
+        if (levelNumber <= 1) return true
+        if (prefs.getBoolean("quant_math_lvl_${levelNumber}_unlocked", false)) {
+            return true
+        }
+        val prevLevel = levelNumber - 1
+        val prevProgress = _quantMathProgressMap.value[prevLevel]
+        val prevHighScore = prevProgress?.highestScore ?: prefs.getInt("quant_math_lvl_${prevLevel}_high_score", 0)
+        val prevPassed = prevProgress?.isCompleted == true || prefs.getBoolean("quant_math_lvl_${prevLevel}_passed", false)
+        return prevHighScore >= 5 || prevPassed
+    }
+
+    private fun loadComputerProgress(): Map<Int, LevelProgress> {
+        val map = mutableMapOf<Int, LevelProgress>()
+        for (lvl in 1..10) {
+            val isPassed = prefs.getBoolean("computer_lvl_${lvl}_passed", false)
+            val hasAttempted = prefs.getBoolean("computer_lvl_${lvl}_attempted", isPassed)
+            val highestScore = prefs.getInt("computer_lvl_${lvl}_high_score", 0)
+            val lastScore = prefs.getInt("computer_lvl_${lvl}_last_score", 0)
+            map[lvl] = LevelProgress(
+                levelNumber = lvl,
+                isCompleted = isPassed,
+                highestScore = highestScore,
+                lastAttemptScore = lastScore,
+                hasAttempted = hasAttempted
+            )
+        }
+        return map
+    }
+
+    fun isComputerLevelPassed(levelNumber: Int): Boolean {
+        return _computerProgressMap.value[levelNumber]?.isCompleted == true ||
+                prefs.getBoolean("computer_lvl_${levelNumber}_passed", false)
+    }
+
+    fun isComputerLevelUnlocked(levelNumber: Int): Boolean {
+        if (levelNumber <= 1) return true
+        if (prefs.getBoolean("computer_lvl_${levelNumber}_unlocked", false)) {
+            return true
+        }
+        val prevLevel = levelNumber - 1
+        val prevProgress = _computerProgressMap.value[prevLevel]
+        val prevHighScore = prevProgress?.highestScore ?: prefs.getInt("computer_lvl_${prevLevel}_high_score", 0)
+        val prevPassed = prevProgress?.isCompleted == true || prefs.getBoolean("computer_lvl_${prevLevel}_passed", false)
+        return prevHighScore >= 5 || prevPassed
+    }
+
+    fun isJharkhandGkLevelPassed(levelNumber: Int): Boolean {
+        return _jharkhandGkProgressMap.value[levelNumber]?.isCompleted == true ||
+                prefs.getBoolean("jharkhand_gk_lvl_${levelNumber}_passed", false)
+    }
+
+    fun isJharkhandGkLevelUnlocked(levelNumber: Int): Boolean {
+        if (levelNumber <= 1) return true
+        if (prefs.getBoolean("jharkhand_gk_lvl_${levelNumber}_unlocked", false)) {
+            return true
+        }
+        val prevLevel = levelNumber - 1
+        val prevProgress = _jharkhandGkProgressMap.value[prevLevel]
+        val prevHighScore = prevProgress?.highestScore ?: prefs.getInt("jharkhand_gk_lvl_${prevLevel}_high_score", 0)
+        val prevPassed = prevProgress?.isCompleted == true || prefs.getBoolean("jharkhand_gk_lvl_${prevLevel}_passed", false)
+        return prevHighScore >= 5 || prevPassed
     }
 
     fun isLevelPassed(levelNumber: Int): Boolean {
@@ -231,6 +459,434 @@ class QuizProgressRepository(context: Context) {
             hasAttempted = true
         )
         _progressMap.value = updatedMap
+
+        return pointsEarned
+    }
+
+    /**
+     * Saves attempt for Jharkhand General Knowledge quiz level, unlocks Level N+1
+     * if score >= 5, awards points, and updates daily streak progress.
+     */
+    fun saveJharkhandGkAttempt(levelNumber: Int, score: Int, isPassed: Boolean): Int {
+        val currentProgress = _jharkhandGkProgressMap.value[levelNumber] ?: LevelProgress(levelNumber = levelNumber)
+        val newHighest = maxOf(currentProgress.highestScore, score)
+        val passedThisAttempt = score >= 5
+        val wasAlreadyPassed = prefs.getBoolean("jharkhand_gk_lvl_${levelNumber}_passed", false)
+        val newlyPassed = wasAlreadyPassed || passedThisAttempt || isPassed
+
+        val pointsEarned = score * 3
+        val newTotalPoints = _totalPoints.value + pointsEarned
+
+        val today = getTodayDateKey()
+        val currentDayPts = prefs.getInt("daily_points_$today", 0) + pointsEarned
+
+        val editor = prefs.edit()
+            .putBoolean("jharkhand_gk_lvl_${levelNumber}_passed", newlyPassed)
+            .putBoolean("jharkhand_gk_lvl_${levelNumber}_attempted", true)
+            .putInt("jharkhand_gk_lvl_${levelNumber}_high_score", newHighest)
+            .putInt("jharkhand_gk_lvl_${levelNumber}_last_score", score)
+            .putInt(KEY_TOTAL_POINTS, newTotalPoints)
+            .putInt("daily_points_$today", currentDayPts)
+            .putString(KEY_LAST_ACTIVE_DATE, today)
+
+        if (passedThisAttempt || newHighest >= 5) {
+            val nextLevel = levelNumber + 1
+            if (nextLevel <= 10) {
+                editor.putBoolean("jharkhand_gk_lvl_${nextLevel}_unlocked", true)
+            }
+        }
+
+        var streak = prefs.getInt(KEY_CURRENT_STREAK, 0)
+        val streakIncrementedDate = prefs.getString(KEY_STREAK_INCREMENTED_DATE, "")
+
+        if (currentDayPts >= DAILY_TARGET_POINTS) {
+            if (streakIncrementedDate != today) {
+                streak += 1
+                editor.putInt(KEY_CURRENT_STREAK, streak)
+                editor.putString(KEY_STREAK_INCREMENTED_DATE, today)
+                editor.putString(KEY_LAST_COMPLETED_DATE, today)
+            }
+            StreakNotificationManager.onGoalAchieved(appContext)
+        }
+
+        editor.commit()
+
+        _totalPoints.value = newTotalPoints
+        _dailyPoints.value = currentDayPts
+        _currentStreak.value = streak
+
+        val updatedMap = _jharkhandGkProgressMap.value.toMutableMap()
+        updatedMap[levelNumber] = LevelProgress(
+            levelNumber = levelNumber,
+            isCompleted = newlyPassed,
+            highestScore = newHighest,
+            lastAttemptScore = score,
+            hasAttempted = true
+        )
+        _jharkhandGkProgressMap.value = updatedMap
+
+        return pointsEarned
+    }
+
+    /**
+     * Saves attempt for General Studies (GS) quiz level, unlocks Level N+1
+     * if score >= 5, awards points, and updates daily streak progress.
+     */
+    fun saveGeneralStudiesAttempt(levelNumber: Int, score: Int, isPassed: Boolean): Int {
+        val currentProgress = _generalStudiesProgressMap.value[levelNumber] ?: LevelProgress(levelNumber = levelNumber)
+        val newHighest = maxOf(currentProgress.highestScore, score)
+        val passedThisAttempt = score >= 5
+        val wasAlreadyPassed = prefs.getBoolean("general_studies_lvl_${levelNumber}_passed", false)
+        val newlyPassed = wasAlreadyPassed || passedThisAttempt || isPassed
+
+        val pointsEarned = score * 3
+        val newTotalPoints = _totalPoints.value + pointsEarned
+
+        val today = getTodayDateKey()
+        val currentDayPts = prefs.getInt("daily_points_$today", 0) + pointsEarned
+
+        val editor = prefs.edit()
+            .putBoolean("general_studies_lvl_${levelNumber}_passed", newlyPassed)
+            .putBoolean("general_studies_lvl_${levelNumber}_attempted", true)
+            .putInt("general_studies_lvl_${levelNumber}_high_score", newHighest)
+            .putInt("general_studies_lvl_${levelNumber}_last_score", score)
+            .putInt(KEY_TOTAL_POINTS, newTotalPoints)
+            .putInt("daily_points_$today", currentDayPts)
+            .putString(KEY_LAST_ACTIVE_DATE, today)
+
+        if (passedThisAttempt || newHighest >= 5) {
+            val nextLevel = levelNumber + 1
+            if (nextLevel <= 10) {
+                editor.putBoolean("general_studies_lvl_${nextLevel}_unlocked", true)
+            }
+        }
+
+        var streak = prefs.getInt(KEY_CURRENT_STREAK, 0)
+        val streakIncrementedDate = prefs.getString(KEY_STREAK_INCREMENTED_DATE, "")
+
+        if (currentDayPts >= DAILY_TARGET_POINTS) {
+            if (streakIncrementedDate != today) {
+                streak += 1
+                editor.putInt(KEY_CURRENT_STREAK, streak)
+                editor.putString(KEY_STREAK_INCREMENTED_DATE, today)
+                editor.putString(KEY_LAST_COMPLETED_DATE, today)
+            }
+            StreakNotificationManager.onGoalAchieved(appContext)
+        }
+
+        editor.commit()
+
+        _totalPoints.value = newTotalPoints
+        _dailyPoints.value = currentDayPts
+        _currentStreak.value = streak
+
+        val updatedMap = _generalStudiesProgressMap.value.toMutableMap()
+        updatedMap[levelNumber] = LevelProgress(
+            levelNumber = levelNumber,
+            isCompleted = newlyPassed,
+            highestScore = newHighest,
+            lastAttemptScore = score,
+            hasAttempted = true
+        )
+        _generalStudiesProgressMap.value = updatedMap
+
+        return pointsEarned
+    }
+
+    /**
+     * Saves attempt for General Hindi & English (Language Paper) quiz level, unlocks Level N+1
+     * if score >= 5, awards points, and updates daily streak progress.
+     */
+    fun saveGeneralLanguageAttempt(levelNumber: Int, score: Int, isPassed: Boolean): Int {
+        val currentProgress = _generalLanguageProgressMap.value[levelNumber] ?: LevelProgress(levelNumber = levelNumber)
+        val newHighest = maxOf(currentProgress.highestScore, score)
+        val passedThisAttempt = score >= 5
+        val wasAlreadyPassed = prefs.getBoolean("general_language_lvl_${levelNumber}_passed", false)
+        val newlyPassed = wasAlreadyPassed || passedThisAttempt || isPassed
+
+        val pointsEarned = score * 3
+        val newTotalPoints = _totalPoints.value + pointsEarned
+
+        val today = getTodayDateKey()
+        val currentDayPts = prefs.getInt("daily_points_$today", 0) + pointsEarned
+
+        val editor = prefs.edit()
+            .putBoolean("general_language_lvl_${levelNumber}_passed", newlyPassed)
+            .putBoolean("general_language_lvl_${levelNumber}_attempted", true)
+            .putInt("general_language_lvl_${levelNumber}_high_score", newHighest)
+            .putInt("general_language_lvl_${levelNumber}_last_score", score)
+            .putInt(KEY_TOTAL_POINTS, newTotalPoints)
+            .putInt("daily_points_$today", currentDayPts)
+            .putString(KEY_LAST_ACTIVE_DATE, today)
+
+        if (passedThisAttempt || newHighest >= 5) {
+            val nextLevel = levelNumber + 1
+            if (nextLevel <= 10) {
+                editor.putBoolean("general_language_lvl_${nextLevel}_unlocked", true)
+            }
+        }
+
+        var streak = prefs.getInt(KEY_CURRENT_STREAK, 0)
+        val streakIncrementedDate = prefs.getString(KEY_STREAK_INCREMENTED_DATE, "")
+
+        if (currentDayPts >= DAILY_TARGET_POINTS) {
+            if (streakIncrementedDate != today) {
+                streak += 1
+                editor.putInt(KEY_CURRENT_STREAK, streak)
+                editor.putString(KEY_STREAK_INCREMENTED_DATE, today)
+                editor.putString(KEY_LAST_COMPLETED_DATE, today)
+            }
+            StreakNotificationManager.onGoalAchieved(appContext)
+        }
+
+        editor.commit()
+
+        _totalPoints.value = newTotalPoints
+        _dailyPoints.value = currentDayPts
+        _currentStreak.value = streak
+
+        val updatedMap = _generalLanguageProgressMap.value.toMutableMap()
+        updatedMap[levelNumber] = LevelProgress(
+            levelNumber = levelNumber,
+            isCompleted = newlyPassed,
+            highestScore = newHighest,
+            lastAttemptScore = score,
+            hasAttempted = true
+        )
+        _generalLanguageProgressMap.value = updatedMap
+
+        return pointsEarned
+    }
+
+    /**
+     * Saves attempt for Regional / Tribal Language (Paper 2) quiz level, unlocks Level N+1
+     * if score >= 5, awards points, and updates daily streak progress.
+     */
+    fun saveRegionalLanguageAttempt(levelNumber: Int, score: Int, isPassed: Boolean): Int {
+        val currentProgress = _regionalLanguageProgressMap.value[levelNumber] ?: LevelProgress(levelNumber = levelNumber)
+        val newHighest = maxOf(currentProgress.highestScore, score)
+        val passedThisAttempt = score >= 5
+        val wasAlreadyPassed = prefs.getBoolean("regional_language_lvl_${levelNumber}_passed", false)
+        val newlyPassed = wasAlreadyPassed || passedThisAttempt || isPassed
+
+        val pointsEarned = score * 3
+        val newTotalPoints = _totalPoints.value + pointsEarned
+
+        val today = getTodayDateKey()
+        val currentDayPts = prefs.getInt("daily_points_$today", 0) + pointsEarned
+
+        val editor = prefs.edit()
+            .putBoolean("regional_language_lvl_${levelNumber}_passed", newlyPassed)
+            .putBoolean("regional_language_lvl_${levelNumber}_attempted", true)
+            .putInt("regional_language_lvl_${levelNumber}_high_score", newHighest)
+            .putInt("regional_language_lvl_${levelNumber}_last_score", score)
+            .putInt(KEY_TOTAL_POINTS, newTotalPoints)
+            .putInt("daily_points_$today", currentDayPts)
+            .putString(KEY_LAST_ACTIVE_DATE, today)
+
+        if (passedThisAttempt || newHighest >= 5) {
+            val nextLevel = levelNumber + 1
+            if (nextLevel <= 10) {
+                editor.putBoolean("regional_language_lvl_${nextLevel}_unlocked", true)
+            }
+        }
+
+        var streak = prefs.getInt(KEY_CURRENT_STREAK, 0)
+        val streakIncrementedDate = prefs.getString(KEY_STREAK_INCREMENTED_DATE, "")
+
+        if (currentDayPts >= DAILY_TARGET_POINTS) {
+            if (streakIncrementedDate != today) {
+                streak += 1
+                editor.putInt(KEY_CURRENT_STREAK, streak)
+                editor.putString(KEY_STREAK_INCREMENTED_DATE, today)
+                editor.putString(KEY_LAST_COMPLETED_DATE, today)
+            }
+            StreakNotificationManager.onGoalAchieved(appContext)
+        }
+
+        editor.commit()
+
+        _totalPoints.value = newTotalPoints
+        _dailyPoints.value = currentDayPts
+        _currentStreak.value = streak
+
+        val updatedMap = _regionalLanguageProgressMap.value.toMutableMap()
+        updatedMap[levelNumber] = LevelProgress(
+            levelNumber = levelNumber,
+            isCompleted = newlyPassed,
+            highestScore = newHighest,
+            lastAttemptScore = score,
+            hasAttempted = true
+        )
+        _regionalLanguageProgressMap.value = updatedMap
+
+        return pointsEarned
+    }
+
+    /**
+     * Saves attempt for Quantitative Aptitude & Mathematics quiz level, unlocks Level N+1
+     * if score >= 5, awards points, and updates daily streak progress.
+     */
+    fun saveQuantMathAttempt(levelNumber: Int, score: Int, isPassed: Boolean): Int {
+        val currentProgress = _quantMathProgressMap.value[levelNumber] ?: LevelProgress(levelNumber = levelNumber)
+        val newHighest = maxOf(currentProgress.highestScore, score)
+        val passedThisAttempt = score >= 5
+        val wasAlreadyPassed = prefs.getBoolean("quant_math_lvl_${levelNumber}_passed", false)
+        val newlyPassed = wasAlreadyPassed || passedThisAttempt || isPassed
+
+        val pointsEarned = score * 3
+        val newTotalPoints = _totalPoints.value + pointsEarned
+
+        val today = getTodayDateKey()
+        val currentDayPts = prefs.getInt("daily_points_$today", 0) + pointsEarned
+
+        val editor = prefs.edit()
+            .putBoolean("quant_math_lvl_${levelNumber}_passed", newlyPassed)
+            .putBoolean("quant_math_lvl_${levelNumber}_attempted", true)
+            .putInt("quant_math_lvl_${levelNumber}_high_score", newHighest)
+            .putInt("quant_math_lvl_${levelNumber}_last_score", score)
+            .putInt(KEY_TOTAL_POINTS, newTotalPoints)
+            .putInt("daily_points_$today", currentDayPts)
+            .putString(KEY_LAST_ACTIVE_DATE, today)
+
+        if (passedThisAttempt || newHighest >= 5) {
+            val nextLevel = levelNumber + 1
+            if (nextLevel <= 10) {
+                editor.putBoolean("quant_math_lvl_${nextLevel}_unlocked", true)
+            }
+        }
+
+        var streak = prefs.getInt(KEY_CURRENT_STREAK, 0)
+        val streakIncrementedDate = prefs.getString(KEY_STREAK_INCREMENTED_DATE, "")
+
+        if (currentDayPts >= DAILY_TARGET_POINTS) {
+            if (streakIncrementedDate != today) {
+                streak += 1
+                editor.putInt(KEY_CURRENT_STREAK, streak)
+                editor.putString(KEY_STREAK_INCREMENTED_DATE, today)
+                editor.putString(KEY_LAST_COMPLETED_DATE, today)
+            }
+            StreakNotificationManager.onGoalAchieved(appContext)
+        }
+
+        editor.commit()
+
+        _totalPoints.value = newTotalPoints
+        _dailyPoints.value = currentDayPts
+        _currentStreak.value = streak
+
+        val updatedMap = _quantMathProgressMap.value.toMutableMap()
+        updatedMap[levelNumber] = LevelProgress(
+            levelNumber = levelNumber,
+            isCompleted = newlyPassed,
+            highestScore = newHighest,
+            lastAttemptScore = score,
+            hasAttempted = true
+        )
+        _quantMathProgressMap.value = updatedMap
+
+        return pointsEarned
+    }
+
+    /**
+     * Saves attempt for Computer Knowledge & Information Tech quiz level, unlocks Level N+1
+     * if score >= 5, awards points, and updates daily streak progress.
+     */
+    fun saveComputerAttempt(levelNumber: Int, score: Int, isPassed: Boolean): Int {
+        val currentProgress = _computerProgressMap.value[levelNumber] ?: LevelProgress(levelNumber = levelNumber)
+        val newHighest = maxOf(currentProgress.highestScore, score)
+        val passedThisAttempt = score >= 5
+        val wasAlreadyPassed = prefs.getBoolean("computer_lvl_${levelNumber}_passed", false)
+        val newlyPassed = wasAlreadyPassed || passedThisAttempt || isPassed
+
+        val pointsEarned = score * 3
+        val newTotalPoints = _totalPoints.value + pointsEarned
+
+        val today = getTodayDateKey()
+        val currentDayPts = prefs.getInt("daily_points_$today", 0) + pointsEarned
+
+        val editor = prefs.edit()
+            .putBoolean("computer_lvl_${levelNumber}_passed", newlyPassed)
+            .putBoolean("computer_lvl_${levelNumber}_attempted", true)
+            .putInt("computer_lvl_${levelNumber}_high_score", newHighest)
+            .putInt("computer_lvl_${levelNumber}_last_score", score)
+            .putInt(KEY_TOTAL_POINTS, newTotalPoints)
+            .putInt("daily_points_$today", currentDayPts)
+            .putString(KEY_LAST_ACTIVE_DATE, today)
+
+        if (passedThisAttempt || newHighest >= 5) {
+            val nextLevel = levelNumber + 1
+            if (nextLevel <= 10) {
+                editor.putBoolean("computer_lvl_${nextLevel}_unlocked", true)
+            }
+        }
+
+        var streak = prefs.getInt(KEY_CURRENT_STREAK, 0)
+        val streakIncrementedDate = prefs.getString(KEY_STREAK_INCREMENTED_DATE, "")
+
+        if (currentDayPts >= DAILY_TARGET_POINTS) {
+            if (streakIncrementedDate != today) {
+                streak += 1
+                editor.putInt(KEY_CURRENT_STREAK, streak)
+                editor.putString(KEY_STREAK_INCREMENTED_DATE, today)
+                editor.putString(KEY_LAST_COMPLETED_DATE, today)
+            }
+            StreakNotificationManager.onGoalAchieved(appContext)
+        }
+
+        editor.commit()
+
+        _totalPoints.value = newTotalPoints
+        _dailyPoints.value = currentDayPts
+        _currentStreak.value = streak
+
+        val updatedMap = _computerProgressMap.value.toMutableMap()
+        updatedMap[levelNumber] = LevelProgress(
+            levelNumber = levelNumber,
+            isCompleted = newlyPassed,
+            highestScore = newHighest,
+            lastAttemptScore = score,
+            hasAttempted = true
+        )
+        _computerProgressMap.value = updatedMap
+
+        return pointsEarned
+    }
+
+    /**
+     * Records a Saved Questions revision practice session: awards +3 points per correct answer
+     * and updates today's streak goal without modifying any subject level unlock state.
+     */
+    fun recordRevisionAttempt(score: Int): Int {
+        val pointsEarned = score * ReasoningLevelsRepository.POINTS_PER_CORRECT_ANSWER
+        val newTotalPoints = _totalPoints.value + pointsEarned
+
+        val today = getTodayDateKey()
+        val currentDayPts = prefs.getInt("daily_points_$today", 0) + pointsEarned
+
+        val editor = prefs.edit()
+            .putInt(KEY_TOTAL_POINTS, newTotalPoints)
+            .putInt("daily_points_$today", currentDayPts)
+            .putString(KEY_LAST_ACTIVE_DATE, today)
+
+        var streak = prefs.getInt(KEY_CURRENT_STREAK, 0)
+        val streakIncrementedDate = prefs.getString(KEY_STREAK_INCREMENTED_DATE, "")
+
+        if (currentDayPts >= DAILY_TARGET_POINTS) {
+            if (streakIncrementedDate != today) {
+                streak += 1
+                editor.putInt(KEY_CURRENT_STREAK, streak)
+                editor.putString(KEY_STREAK_INCREMENTED_DATE, today)
+                editor.putString(KEY_LAST_COMPLETED_DATE, today)
+            }
+            StreakNotificationManager.onGoalAchieved(appContext)
+        }
+
+        editor.commit()
+
+        _totalPoints.value = newTotalPoints
+        _dailyPoints.value = currentDayPts
+        _currentStreak.value = streak
 
         return pointsEarned
     }

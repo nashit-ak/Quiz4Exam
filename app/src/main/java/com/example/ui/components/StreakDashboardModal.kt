@@ -62,6 +62,7 @@ fun StreakDashboardModal(
     currentStreak: Int,
     todayPoints: Int,
     dailyTarget: Int = 15,
+    currentLanguage: String = "en",
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -88,6 +89,7 @@ fun StreakDashboardModal(
             color = Color.White,
             border = BorderStroke(1.dp, Color(0xFFE2E8F0))
         ) {
+            val isHi = currentLanguage == "hi"
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -101,7 +103,7 @@ fun StreakDashboardModal(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Your Daily Streak",
+                        text = if (isHi) "आपकी दैनिक स्ट्रीक" else "Your Daily Streak",
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.Bold,
                             color = TextPrimaryNavy,
@@ -151,8 +153,9 @@ fun StreakDashboardModal(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
+                val daysSuffix = if (isHi) "दिन" else if (currentStreak == 1) "Day" else "Days"
                 Text(
-                    text = "$currentStreak ${if (currentStreak == 1) "Day" else "Days"}",
+                    text = "$currentStreak $daysSuffix",
                     style = MaterialTheme.typography.headlineMedium.copy(
                         fontWeight = FontWeight.ExtraBold,
                         color = TextPrimaryNavy,
@@ -162,10 +165,13 @@ fun StreakDashboardModal(
                 )
 
                 Text(
-                    text = if (currentStreak > 0)
-                        "Consistency is key! You are actively building mastery."
-                    else
-                        "Complete quizzes today to earn 15 points and ignite your streak!",
+                    text = if (currentStreak > 0) {
+                        if (isHi) "निरंतरता ही सफलता की कुंजी है! आप लगातार अभ्यास कर रहे हैं।"
+                        else "Consistency is key! You are actively building mastery."
+                    } else {
+                        if (isHi) "आज 15 अंक अर्जित करने के लिए क्विज़ पूरा करें और अपनी स्ट्रीक बनाएं!"
+                        else "Complete quizzes today to earn 15 points and ignite your streak!"
+                    },
                     style = MaterialTheme.typography.bodySmall.copy(
                         color = TextSecondaryMuted,
                         textAlign = TextAlign.Center,
@@ -195,15 +201,16 @@ fun StreakDashboardModal(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "Today's Target",
+                                text = if (isHi) "आज का लक्ष्य" else "Today's Target",
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontWeight = FontWeight.Bold,
                                     color = TextPrimaryNavy,
                                     fontSize = 13.sp
                                 )
                             )
+                            val ptsSuffix = if (isHi) "अंक" else "points"
                             Text(
-                                text = "$todayPoints / $dailyTarget points",
+                                text = "$todayPoints / $dailyTarget $ptsSuffix",
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontWeight = FontWeight.ExtraBold,
                                     color = NavyPrimary, // #0066FF
@@ -229,10 +236,13 @@ fun StreakDashboardModal(
                         Spacer(modifier = Modifier.height(6.dp))
 
                         Text(
-                            text = if (todayPoints >= dailyTarget)
-                                "🎯 Daily goal achieved! Streak safe for today."
-                            else
-                                "Earn ${(dailyTarget - todayPoints).coerceAtLeast(0)} more points today to preserve your streak.",
+                            text = if (todayPoints >= dailyTarget) {
+                                if (isHi) "🎯 दैनिक लक्ष्य पूर्ण हुआ! आज की स्ट्रीक सुरक्षित है।"
+                                else "🎯 Daily goal achieved! Streak safe for today."
+                            } else {
+                                if (isHi) "अपनी स्ट्रीक सुरक्षित रखने के लिए आज ${(dailyTarget - todayPoints).coerceAtLeast(0)} अंक और अर्जित करें।"
+                                else "Earn ${(dailyTarget - todayPoints).coerceAtLeast(0)} more points today to preserve your streak."
+                            },
                             style = MaterialTheme.typography.bodySmall.copy(
                                 color = if (todayPoints >= dailyTarget) Color(0xFF16A34A) else TextSecondaryMuted,
                                 fontSize = 11.5.sp,
@@ -244,10 +254,10 @@ fun StreakDashboardModal(
 
                 Spacer(modifier = Modifier.height(18.dp))
 
-                // 4. 7-Day Visual Tracker (M, T, W, T, F, S, S)
+                // 4. 7-Day Visual Tracker
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        text = "7-Day Streak Tracker",
+                        text = if (isHi) "7-दिवसीय स्ट्रीक ट्रैकर" else "7-Day Streak Tracker",
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = TextPrimaryNavy,
@@ -256,7 +266,7 @@ fun StreakDashboardModal(
                         modifier = Modifier.padding(bottom = 10.dp)
                     )
 
-                    val dayLabels = listOf("M", "T", "W", "T", "F", "S", "S")
+                    val dayLabels = if (isHi) listOf("सो", "मं", "बु", "गु", "शु", "श", "र") else listOf("M", "T", "W", "T", "F", "S", "S")
                     // Compute current day of week: Calendar returns Sunday=1, Monday=2 ... Saturday=7
                     val calendar = Calendar.getInstance()
                     val dayOfWeek = calendar.get(Calendar.DAY_OF_WEEK)
@@ -361,7 +371,7 @@ fun StreakDashboardModal(
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Text(
-                        text = "Keep It Up!",
+                        text = if (isHi) "जारी रखें!" else "Keep It Up!",
                         style = MaterialTheme.typography.labelLarge.copy(
                             fontWeight = FontWeight.Bold,
                             color = Color.White,

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <!-- Crisp White Graduation Cap Mortarboard Top -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M12,3.5 L22.5,8.2 L12,12.9 L1.5,8.2 Z" />
+
+    <!-- Cap Skullcap Base -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M5.5,11.6 L5.5,16.4 C5.5,18.7 8.4,20.2 12,20.2 C15.6,20.2 18.5,18.7 18.5,16.4 L18.5,11.6 L12,14.5 Z" />
+
+    <!-- Right-Side Hanging Tassel Cord -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:pathData="M20.4,9.1 L20.4,16.8" />
+
+    <!-- Tassel Bobble -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M19.3,16.4 L21.5,16.4 L22,19.1 L18.8,19.1 Z" />
+</vector>

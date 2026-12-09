@@ -1,7 +1,5 @@
 package com.example.ui.screens
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -52,12 +50,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import com.example.ui.components.AppLogo
+import com.example.ui.components.BitwareBrandingText
+import com.example.ui.components.PrivacyPolicyDialog
+import com.example.ui.components.TermsAndConditionsDialog
 import com.example.ui.components.GoldenFourDark
 import com.example.ui.components.formatQuiz4ExamHeading
 import androidx.compose.ui.text.font.FontWeight
@@ -65,17 +65,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.theme.BrandBlue
 import com.example.ui.theme.TextPrimaryNavy
 import com.example.util.SoundManager
 
-private const val TERMS_URL =
-    "https://docs.google.com/document/d/1omZEC5mJLX0th8Jb0etljQ91G0zmrf39/edit?usp=drivesdk&ouid=115733834770864901467&rtpof=true&sd=true"
-
-private const val PRIVACY_URL =
-    "https://docs.google.com/document/d/1JwjDOi-BvLBeFODMWqQE_Zg618Aq7iL5/edit?usp=drivesdk&ouid=115733834770864901467&rtpof=true&sd=true"
-
 // Exact Brand Colors
-private val PrimaryBlue = Color(0xFF0066FF)
 private val LightBlueTint = Color(0x0D0066FF) // rgba(0, 102, 255, 0.05)
 private val SlateSubtext = Color(0xFF64748B)
 
@@ -84,11 +78,25 @@ fun FirstLanguageScreen(
     onSelectLanguage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
-
     // Default selection is English ("en")
     var selectedLanguage by remember { mutableStateOf("en") }
     var isAgreed by remember { mutableStateOf(false) }
+    var showTermsDialog by remember { mutableStateOf(false) }
+    var showPrivacyDialog by remember { mutableStateOf(false) }
+
+    if (showTermsDialog) {
+        TermsAndConditionsDialog(
+            currentLanguage = selectedLanguage,
+            onDismiss = { showTermsDialog = false }
+        )
+    }
+
+    if (showPrivacyDialog) {
+        PrivacyPolicyDialog(
+            currentLanguage = selectedLanguage,
+            onDismiss = { showPrivacyDialog = false }
+        )
+    }
 
     val isHindi = selectedLanguage == "hi"
 
@@ -115,9 +123,12 @@ fun FirstLanguageScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // 1. Logo & Branding: Official Unified Quiz4Exam Logo
+            // 1. Logo & Branding: Official Unified Quiz4Exam Logo matching #0066FF Brand Blue
             AppLogo(
-                size = 76.dp,
+                size = 56.dp,
+                cornerRadius = 16.dp,
+                iconSize = 32.dp,
+                containerColor = BrandBlue,
                 elevation = 6.dp,
                 modifier = Modifier.testTag("app_branding_logo")
             )
@@ -217,7 +228,7 @@ fun FirstLanguageScreen(
                     checked = isAgreed,
                     onCheckedChange = { isAgreed = it },
                     colors = CheckboxDefaults.colors(
-                        checkedColor = PrimaryBlue,
+                        checkedColor = BrandBlue,
                         uncheckedColor = Color(0xFF94A3B8),
                         checkmarkColor = Color.White
                     ),
@@ -229,10 +240,10 @@ fun FirstLanguageScreen(
                 val termsAnnotatedString = if (isHindi) {
                     buildAnnotatedString {
                         append("मैं ")
-                        pushStringAnnotation(tag = "TERMS", annotation = TERMS_URL)
+                        pushStringAnnotation(tag = "TERMS", annotation = "terms")
                         pushStyle(
                             SpanStyle(
-                                color = PrimaryBlue,
+                                color = BrandBlue,
                                 fontWeight = FontWeight.SemiBold,
                                 textDecoration = TextDecoration.Underline
                             )
@@ -243,10 +254,10 @@ fun FirstLanguageScreen(
 
                         append(" और ")
 
-                        pushStringAnnotation(tag = "PRIVACY", annotation = PRIVACY_URL)
+                        pushStringAnnotation(tag = "PRIVACY", annotation = "privacy")
                         pushStyle(
                             SpanStyle(
-                                color = PrimaryBlue,
+                                color = BrandBlue,
                                 fontWeight = FontWeight.SemiBold,
                                 textDecoration = TextDecoration.Underline
                             )
@@ -260,10 +271,10 @@ fun FirstLanguageScreen(
                 } else {
                     buildAnnotatedString {
                         append("I agree to the ")
-                        pushStringAnnotation(tag = "TERMS", annotation = TERMS_URL)
+                        pushStringAnnotation(tag = "TERMS", annotation = "terms")
                         pushStyle(
                             SpanStyle(
-                                color = PrimaryBlue,
+                                color = BrandBlue,
                                 fontWeight = FontWeight.SemiBold,
                                 textDecoration = TextDecoration.Underline
                             )
@@ -274,10 +285,10 @@ fun FirstLanguageScreen(
 
                         append(" and ")
 
-                        pushStringAnnotation(tag = "PRIVACY", annotation = PRIVACY_URL)
+                        pushStringAnnotation(tag = "PRIVACY", annotation = "privacy")
                         pushStyle(
                             SpanStyle(
-                                color = PrimaryBlue,
+                                color = BrandBlue,
                                 fontWeight = FontWeight.SemiBold,
                                 textDecoration = TextDecoration.Underline
                             )
@@ -298,16 +309,14 @@ fun FirstLanguageScreen(
                     ),
                     onClick = { offset ->
                         termsAnnotatedString.getStringAnnotations(tag = "TERMS", start = offset, end = offset)
-                            .firstOrNull()?.let { annotation ->
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(annotation.item))
-                                context.startActivity(intent)
+                            .firstOrNull()?.let {
+                                showTermsDialog = true
                                 return@ClickableText
                             }
 
                         termsAnnotatedString.getStringAnnotations(tag = "PRIVACY", start = offset, end = offset)
-                            .firstOrNull()?.let { annotation ->
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(annotation.item))
-                                context.startActivity(intent)
+                            .firstOrNull()?.let {
+                                showPrivacyDialog = true
                                 return@ClickableText
                             }
 
@@ -345,15 +354,15 @@ fun FirstLanguageScreen(
                     .shadow(
                         elevation = if (isAgreed) 6.dp else 0.dp,
                         shape = RoundedCornerShape(16.dp),
-                        ambientColor = PrimaryBlue.copy(alpha = 0.35f),
-                        spotColor = PrimaryBlue.copy(alpha = 0.35f)
+                        ambientColor = BrandBlue.copy(alpha = 0.35f),
+                        spotColor = BrandBlue.copy(alpha = 0.35f)
                     )
                     .testTag("proceed_button"),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = PrimaryBlue,
+                    containerColor = BrandBlue,
                     contentColor = Color.White,
-                    disabledContainerColor = PrimaryBlue,
+                    disabledContainerColor = BrandBlue,
                     disabledContentColor = Color.White.copy(alpha = 0.7f)
                 ),
                 elevation = ButtonDefaults.buttonElevation(
@@ -371,6 +380,16 @@ fun FirstLanguageScreen(
                     )
                 )
             }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            BitwareBrandingText(
+                currentLanguage = selectedLanguage,
+                showDevelopedBy = true,
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .testTag("welcome_branding_by_bitware")
+            )
         }
     }
 }
@@ -404,7 +423,7 @@ private fun LanguageSelectionCard(
     )
 
     val animatedBorderColor by animateColorAsState(
-        targetValue = if (isSelected) PrimaryBlue else Color(0xFFE2E8F0),
+        targetValue = if (isSelected) BrandBlue else Color(0xFFE2E8F0),
         animationSpec = tween(durationMillis = 180),
         label = "card_border"
     )
@@ -436,7 +455,7 @@ private fun LanguageSelectionCard(
                 text = text,
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                    color = if (isSelected) PrimaryBlue else TextPrimaryNavy,
+                    color = if (isSelected) BrandBlue else TextPrimaryNavy,
                     fontSize = 18.sp
                 )
             )
@@ -446,7 +465,7 @@ private fun LanguageSelectionCard(
                 modifier = Modifier
                     .size(24.dp)
                     .clip(CircleShape)
-                    .background(if (isSelected) PrimaryBlue else Color.Transparent)
+                    .background(if (isSelected) BrandBlue else Color.Transparent)
                     .then(
                         if (!isSelected) {
                             Modifier.background(

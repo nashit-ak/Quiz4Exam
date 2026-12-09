@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,51 +19,65 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.example.data.model.Question
 import com.example.ui.components.CrackersCelebrationEffect
-import com.example.ui.components.ExamTopAppBar
+import com.example.ui.components.StreakBadge
 import com.example.ui.theme.CardBorder
 import com.example.ui.theme.NavyPrimary
 import com.example.ui.theme.OffWhiteBackground
+import com.example.ui.theme.SubjectThemeConfig
 import com.example.ui.theme.SurfacePureWhite
 import com.example.ui.theme.TextPrimaryNavy
 import com.example.ui.theme.TextSecondaryMuted
 import com.example.util.AppStrings
+import com.example.util.FeedbackManager
 import com.example.util.SoundManager
+import java.util.Locale
 
+/**
+ * Universal Scorecard / Result Screen strictly implementing the specifications:
+ * - Header: Dynamic Subject Theme Color background, Subject Name & Level indicator.
+ * - Result Card: Score badge ("8 / 10 Correct"), Accuracy percentage, Completion time taken,
+ *   and Pass/Fail status banner ("Level Passed! Level 2 Unlocked 🎉" vs "Needs Practice").
+ * - Action Buttons: "Review Answers", "Reattempt Quiz", and "Next Level" (enabled only if passed).
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun ResultScreen(
     currentLanguage: String,
@@ -74,6 +89,9 @@ fun ResultScreen(
     currentStreak: Int = 0,
     todayPoints: Int = 0,
     dailyTarget: Int = 15,
+    categoryName: String? = null,
+    subjectId: String = "reasoning",
+    timeTakenSeconds: Int = 0,
     isNextLevelUnlocked: Boolean = false,
     isPassed: Boolean = false,
     hasNextLevel: Boolean = true,
@@ -86,64 +104,139 @@ fun ResultScreen(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Result Modal state: auto-displayed on quiz completion
-    var showResultModal by remember { mutableStateOf(true) }
+    val theme = SubjectThemeConfig.getThemeForSubject(subjectId)
+    val isHi = currentLanguage == "hi"
 
+
+
+    val displaySubjectTitle = when (subjectId) {
+        "jharkhand_gk" -> if (isHi) "झारखंड सामान्य ज्ञान (Jharkhand GK)" else "Jharkhand General Knowledge (Jharkhand GK)"
+        "general_studies" -> if (isHi) "सामान्य अध्ययन (GS)" else "General Studies (GS)"
+        "general_language" -> if (isHi) "सामान्य हिंदी एवं अंग्रेजी" else "General Hindi & English (Language Paper)"
+        "regional_language" -> if (isHi) "क्षेत्रीय / जनजातीय भाषा" else "Regional / Tribal Language (Paper 2)"
+        "quant_maths" -> if (isHi) "मात्रात्मक अभियोग्यता एवं गणित" else "Quantitative Aptitude & Mathematics"
+        "computer_it" -> if (isHi) "कंप्यूटर ज्ञान एवं सूचना प्रौद्योगिकी" else "Computer Knowledge & IT"
+        else -> categoryName ?: (if (isHi) "मानसिक क्षमता एवं तर्कशक्ति" else "Mental Ability & Reasoning")
+    }
+
+    val timeFormatted = remember(timeTakenSeconds) {
+        val minutes = timeTakenSeconds / 60
+        val seconds = timeTakenSeconds % 60
+        String.format(Locale.getDefault(), "%02d:%02d", minutes, seconds)
+    }
+
+    val accuracyPercentage = remember(score, totalQuestions) {
+        val total = totalQuestions.coerceAtLeast(1)
+        (score * 100) / total
+    }
+
+    // Trigger level_clear chime + celebratory double vibration if passed, or soft buzzer/error vibration if failed
     LaunchedEffect(isPassed) {
         if (isPassed) {
-            SoundManager.playCelebration()
+            FeedbackManager.triggerLevelClear()
         } else {
-            SoundManager.playFailure()
+            FeedbackManager.triggerWrong()
         }
     }
 
-    // ==========================================
-    // RESULT MODAL WITH DARK SEMI-TRANSPARENT BACKDROP OVERLAY
-    // ==========================================
-    if (showResultModal) {
-        Dialog(
-            onDismissRequest = { showResultModal = false },
-            properties = DialogProperties(
-                usePlatformDefaultWidth = false,
-                dismissOnBackPress = true,
-                dismissOnClickOutside = false
-            )
-        ) {
-            Box(
+    Box(modifier = modifier.fillMaxSize()) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(
+                                text = displaySubjectTitle,
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White,
+                                    fontSize = 16.sp
+                                ),
+                                maxLines = 1
+                            )
+                            Text(
+                                text = if (levelNumber <= 0 || subjectId == "saved_questions") {
+                                    AppStrings.savedRevisionCompleted(currentLanguage)
+                                } else {
+                                    if (isHi) "स्तर $levelNumber पूर्ण" else "Level $levelNumber Completed"
+                                },
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = Color.White.copy(alpha = 0.85f),
+                                    fontSize = 12.sp
+                                )
+                            )
+                        }
+                    },
+                    navigationIcon = {
+                        IconButton(
+                            onClick = {
+                                SoundManager.playTap()
+                                onBackToLevels()
+                            },
+                            modifier = Modifier.testTag("result_back_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back to Levels",
+                                tint = Color.White
+                            )
+                        }
+                    },
+                    actions = {
+                        StreakBadge(
+                            streakDays = currentStreak,
+                            todayPoints = todayPoints,
+                            targetPoints = dailyTarget
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        IconButton(onClick = onOpenSettings) {
+                            Icon(
+                                imageVector = Icons.Default.Settings,
+                                contentDescription = "Settings",
+                                tint = Color.White
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = theme.primaryColor,
+                        titleContentColor = Color.White,
+                        navigationIconContentColor = Color.White,
+                        actionIconContentColor = Color.White
+                    )
+                )
+            },
+            containerColor = OffWhiteBackground
+        ) { innerPadding ->
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.65f)) // Dark semi-transparent backdrop overlay
-                    .padding(20.dp),
-                contentAlignment = Alignment.Center
+                    .padding(innerPadding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 18.dp, vertical = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Festive celebration effects on pass
-                if (isPassed) {
-                    CrackersCelebrationEffect(modifier = Modifier.fillMaxSize())
-                }
-
+                // Header Banner Card with Subject Accent
                 Card(
                     modifier = Modifier
-                        .fillMaxWidth(0.92f)
-                        .testTag("result_modal_card"),
-                    shape = RoundedCornerShape(24.dp),
+                        .fillMaxWidth()
+                        .testTag("result_card"),
+                    shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = SurfacePureWhite),
-                    border = BorderStroke(
-                        width = 1.5.dp,
-                        color = if (isPassed) Color(0xFFFFD700) else Color(0xFFFCA5A5)
-                    ),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 16.dp)
+                    border = BorderStroke(1.5.dp, if (isPassed) Color(0xFFFFD700) else Color(0xFFFCA5A5)),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 24.dp, vertical = 26.dp),
+                            .padding(22.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        // Badge Icon
+                        // Badge Icon (Trophy if passed, Practice icon if failed)
                         if (isPassed) {
                             Box(
                                 modifier = Modifier
-                                    .size(74.dp)
+                                    .size(76.dp)
                                     .background(
                                         brush = Brush.linearGradient(
                                             listOf(Color(0xFFFFD700), Color(0xFFFF9100))
@@ -156,13 +249,13 @@ fun ResultScreen(
                                     imageVector = Icons.Default.EmojiEvents,
                                     contentDescription = "Trophy",
                                     tint = Color.White,
-                                    modifier = Modifier.size(42.dp)
+                                    modifier = Modifier.size(44.dp)
                                 )
                             }
                         } else {
                             Box(
                                 modifier = Modifier
-                                    .size(74.dp)
+                                    .size(76.dp)
                                     .background(
                                         brush = Brush.linearGradient(
                                             listOf(Color(0xFFEF5350), Color(0xFFC62828))
@@ -173,9 +266,9 @@ fun ResultScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Close,
-                                    contentDescription = "Failed",
+                                    contentDescription = "Needs Practice",
                                     tint = Color.White,
-                                    modifier = Modifier.size(42.dp)
+                                    modifier = Modifier.size(44.dp)
                                 )
                             }
                         }
@@ -184,99 +277,114 @@ fun ResultScreen(
 
                         // Title
                         Text(
-                            text = if (isPassed) AppStrings.congratulationsTitle(currentLanguage) else AppStrings.levelIncompleteTitle(currentLanguage),
-                            style = MaterialTheme.typography.headlineSmall.copy(
+                            text = if (isPassed) {
+                                if (isHi) "शानदार प्रदर्शन! स्तर उत्तीर्ण 🎉" else "Level Completed Successfully! 🎉"
+                            } else {
+                                if (isHi) "स्तर अधूरा — पुनः प्रयास करें" else "Level Incomplete — Needs Practice"
+                            },
+                            style = MaterialTheme.typography.titleLarge.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = if (isPassed) TextPrimaryNavy else Color(0xFFC62828),
-                                fontSize = 22.sp
+                                fontSize = 21.sp
                             ),
                             textAlign = TextAlign.Center,
-                            modifier = Modifier.testTag("result_modal_title")
-                        )
-
-                        Spacer(modifier = Modifier.height(2.dp))
-
-                        // Category & Level tag
-                        Text(
-                            text = "${AppStrings.reasoningText(currentLanguage)} • Level $levelNumber",
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = NavyPrimary,
-                                fontSize = 13.sp
-                            )
+                            modifier = Modifier.testTag("result_completed_title")
                         )
 
                         Spacer(modifier = Modifier.height(4.dp))
 
-                        // Pass / Fail Status Badge: "Status: PASSED 🎉" or "Status: FAILED"
-                        val statusText = if (isPassed) AppStrings.statusPassedLabel(currentLanguage) else AppStrings.statusFailedLabel(currentLanguage)
-                        val statusBg = if (isPassed) Color(0xFFDCFCE7) else Color(0xFFFEE2E2)
-                        val statusFg = if (isPassed) Color(0xFF15803D) else Color(0xFFB91C1C)
-
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = statusBg,
-                            modifier = Modifier
-                                .padding(vertical = 4.dp)
-                                .testTag("result_modal_status_badge")
-                        ) {
-                            Text(
-                                text = statusText,
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    color = statusFg,
-                                    fontSize = 14.sp
-                                ),
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        // Description text
-                        val descText = if (isPassed) {
-                            AppStrings.levelCompletedSuccessfully(currentLanguage, levelNumber)
-                        } else {
-                            AppStrings.levelIncompleteDesc(currentLanguage, score, totalQuestions, pointsEarned)
-                        }
+                        // Subject & Level Indicator tag
+                        val isSavedRevision = levelNumber <= 0 || subjectId == "saved_questions"
                         Text(
-                            text = descText,
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                color = TextSecondaryMuted,
-                                fontSize = 14.sp,
-                                lineHeight = 20.sp
+                            text = if (isSavedRevision) {
+                                "$displaySubjectTitle • ${AppStrings.savedQuestionsSubtitle(currentLanguage)}"
+                            } else {
+                                "$displaySubjectTitle • ${AppStrings.levelText(currentLanguage)} $levelNumber"
+                            },
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                color = theme.primaryColor,
+                                fontSize = 13.sp
                             ),
                             textAlign = TextAlign.Center
                         )
 
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(14.dp))
 
-                        // Score & Points Badges Row
+                        // Pass/Fail status banner
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (isPassed) Color(0xFFDCFCE7) else Color(0xFFFEF2F2),
+                            border = BorderStroke(1.dp, if (isPassed) Color(0xFF86EFAC) else Color(0xFFFECACA)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("result_modal_status_badge")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = if (isPassed) Icons.Default.LockOpen else Icons.Default.Refresh,
+                                    contentDescription = null,
+                                    tint = if (isPassed) Color(0xFF15803D) else Color(0xFFB91C1C),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text(
+                                    text = if (isSavedRevision) {
+                                        if (isPassed) {
+                                            AppStrings.savedRevisionBannerPassed(currentLanguage)
+                                        } else {
+                                            AppStrings.savedRevisionBannerRetry(currentLanguage)
+                                        }
+                                    } else if (isPassed) {
+                                        if (hasNextLevel) {
+                                            if (isHi) "स्तर उत्तीर्ण! स्तर ${levelNumber + 1} अनलॉक हो गया 🎉" else "Level Passed! Level ${levelNumber + 1} Unlocked 🎉"
+                                        } else {
+                                            if (isHi) "बधाई! सभी स्तर सफलतापूर्वक पूर्ण हुए! 🏆" else "Level Passed! All Levels Mastered! 🏆"
+                                        }
+                                    } else {
+                                        if (isHi) "अगला स्तर खोलने के लिए 5/10 सही करें (पुनः प्रयास करें)" else "Try Again to Unlock Next Level (Need 5/10 to pass)"
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isPassed) Color(0xFF15803D) else Color(0xFFB91C1C),
+                                        fontSize = 13.sp
+                                    )
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(18.dp))
+
+                        // Score & Metrics Row
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            // Score Card
+                            // 1. Score Badge ("8 / 10 Correct")
                             Surface(
                                 modifier = Modifier.weight(1f),
                                 color = if (isPassed) Color(0xFFF0FDF4) else Color(0xFFFEF2F2),
                                 shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, if (isPassed) Color(0xFF86EFAC) else Color(0xFFFECACA))
+                                border = BorderStroke(1.dp, if (isPassed) Color(0xFFBBF7D0) else Color(0xFFFECACA))
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(vertical = 10.dp),
+                                    modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Text(
                                         text = "$score / $totalQuestions",
                                         style = MaterialTheme.typography.titleMedium.copy(
-                                            fontWeight = FontWeight.Bold,
+                                            fontWeight = FontWeight.ExtraBold,
                                             color = if (isPassed) Color(0xFF15803D) else Color(0xFFB91C1C),
                                             fontSize = 18.sp
                                         )
                                     )
+                                    Spacer(modifier = Modifier.height(2.dp))
                                     Text(
-                                        text = if (currentLanguage == "hi") "सही उत्तर" else "Correct",
+                                        text = if (isHi) "सही उत्तर" else "Correct",
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             color = TextSecondaryMuted,
                                             fontSize = 11.sp
@@ -285,29 +393,60 @@ fun ResultScreen(
                                 }
                             }
 
-                            // Points Card
+                            // 2. Accuracy Percentage
                             Surface(
                                 modifier = Modifier.weight(1f),
-                                color = Color(0xFFFFFBEB),
+                                color = theme.containerColor,
                                 shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, Color(0xFFFDE68A))
+                                border = BorderStroke(1.dp, theme.primaryColor.copy(alpha = 0.3f))
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(vertical = 10.dp),
+                                    modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Text(
-                                        text = "+$pointsEarned",
+                                        text = "$accuracyPercentage%",
                                         style = MaterialTheme.typography.titleMedium.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            color = Color(0xFFB45309),
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = theme.primaryColor,
                                             fontSize = 18.sp
                                         )
                                     )
+                                    Spacer(modifier = Modifier.height(2.dp))
                                     Text(
-                                        text = AppStrings.pointsEarnedLabel(currentLanguage),
+                                        text = if (isHi) "सटीकता" else "Accuracy",
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            color = Color(0xFFB45309),
+                                            color = TextSecondaryMuted,
+                                            fontSize = 11.sp
+                                        )
+                                    )
+                                }
+                            }
+
+                            // 3. Time Taken
+                            Surface(
+                                modifier = Modifier.weight(1f),
+                                color = Color(0xFFF8FAFC),
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, Color(0xFFE2E8F0))
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(
+                                        text = timeFormatted,
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = TextPrimaryNavy,
+                                            fontSize = 18.sp
+                                        )
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = if (isHi) "समय" else "Time Taken",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            color = TextSecondaryMuted,
                                             fontSize = 11.sp
                                         )
                                     )
@@ -315,159 +454,174 @@ fun ResultScreen(
                             }
                         }
 
-                        // Next Level Unlocked Banner (Only shown if Passed)
-                        if (isPassed && isNextLevelUnlocked && hasNextLevel) {
-                            Spacer(modifier = Modifier.height(14.dp))
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                color = Color(0xFFEEF4FF),
-                                shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, Color(0xFFBFDBFE))
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        // Points earned highlight badge
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            color = Color(0xFFFFFBEB),
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, Color(0xFFFDE68A))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.LockOpen,
-                                        contentDescription = "Unlocked",
-                                        tint = NavyPrimary,
-                                        modifier = Modifier.size(22.dp)
+                                Text(
+                                    text = if (isHi) "इस स्तर से अर्जित अंक" else "Points Earned in Level",
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color(0xFF92400E),
+                                        fontSize = 12.sp
                                     )
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Text(
-                                        text = AppStrings.levelUnlockedSuccess(currentLanguage, levelNumber + 1),
-                                        style = MaterialTheme.typography.bodyMedium.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            color = NavyPrimary,
-                                            fontSize = 13.sp
-                                        )
+                                )
+                                Text(
+                                    text = "+$pointsEarned Points",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFFB45309),
+                                        fontSize = 14.sp
                                     )
-                                }
+                                )
                             }
                         }
+                    }
+                }
 
-                        Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(24.dp))
 
-                        // ACTION BUTTONS:
-                        // 1. Play Next Level (if passed and available)
-                        if (isPassed && isNextLevelUnlocked && hasNextLevel) {
-                            Button(
-                                onClick = {
-                                    SoundManager.playTap()
-                                    showResultModal = false
-                                    onNextLevel()
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary),
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(48.dp)
-                                    .testTag("result_dialog_next_level_button")
+                // ACTION BUTTONS SECTION
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // 1. Primary Action: "Next Level" (if passed & hasNext) or "Reattempt Quiz" (if failed)
+                    if (isPassed && isNextLevelUnlocked && hasNextLevel) {
+                        Button(
+                            onClick = {
+                                FeedbackManager.triggerClick()
+                                onNextLevel()
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = theme.primaryColor),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp)
+                                .testTag("result_dialog_next_level_button")
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    Text(
-                                        text = AppStrings.playNextLevel(currentLanguage),
-                                        style = MaterialTheme.typography.labelLarge.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 15.sp
-                                        )
+                                Text(
+                                    text = if (isHi) "अगला स्तर (स्तर ${levelNumber + 1}) खेलें" else "Next Level (Level ${levelNumber + 1})",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 16.sp
                                     )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(17.dp)
-                                    )
-                                }
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
                             }
-                            Spacer(modifier = Modifier.height(10.dp))
                         }
-
-                        // If failed, encourage "Try Again" as the primary action
-                        if (!isPassed) {
-                            Button(
-                                onClick = {
-                                    SoundManager.playTap()
-                                    showResultModal = false
-                                    onRetry()
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary),
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(48.dp)
-                                    .testTag("fail_try_again_button")
+                    } else if (!isPassed) {
+                        Button(
+                            onClick = {
+                                FeedbackManager.triggerClick()
+                                onRetry()
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = theme.primaryColor),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp)
+                                .testTag("fail_try_again_button")
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Refresh,
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(20.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = AppStrings.retry(currentLanguage),
+                                    text = if (isHi) "पुनः प्रयास करें (Reattempt Quiz)" else "Reattempt Quiz",
                                     style = MaterialTheme.typography.labelLarge.copy(
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp
+                                        fontSize = 16.sp
                                     )
                                 )
                             }
-                            Spacer(modifier = Modifier.height(10.dp))
                         }
+                    }
 
-                        // Detailed Review Button
-                        OutlinedButton(
-                            onClick = {
-                                SoundManager.playTap()
-                                showResultModal = false
-                                onOpenDetailedReview()
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.5.dp, Color(0xFFCBD5E1)),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(46.dp)
-                                .testTag("result_dialog_review_button")
+                    // 2. "Review Answers" (Opens Detailed Question Review)
+                    OutlinedButton(
+                        onClick = {
+                            FeedbackManager.triggerClick()
+                            onOpenDetailedReview()
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.5.dp, theme.primaryColor),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = theme.primaryColor),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
+                            .testTag("result_dialog_review_button")
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Visibility,
                                 contentDescription = null,
-                                tint = TextPrimaryNavy,
-                                modifier = Modifier.size(17.dp)
+                                tint = theme.primaryColor,
+                                modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = AppStrings.reviewAnswers(currentLanguage),
+                                text = if (isHi) "उत्तरों की समीक्षा करें (Review Answers)" else "Review Answers",
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     fontWeight = FontWeight.Bold,
-                                    color = TextPrimaryNavy,
-                                    fontSize = 14.sp
+                                    color = theme.primaryColor,
+                                    fontSize = 15.sp
                                 )
                             )
                         }
+                    }
 
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        // Back to Levels Button
+                    // 3. Secondary Reattempt Quiz (when already passed) or Back to Level List
+                    if (isPassed) {
                         OutlinedButton(
                             onClick = {
-                                SoundManager.playTap()
-                                showResultModal = false
-                                onBackToLevels()
+                                FeedbackManager.triggerClick()
+                                onRetry()
                             },
-                            shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(44.dp)
-                                .testTag("result_dialog_back_button")
+                                .height(46.dp)
+                                .testTag("reattempt_quiz_button")
                         ) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = null,
+                                tint = TextSecondaryMuted,
+                                modifier = Modifier.size(17.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = AppStrings.levelsText(currentLanguage),
+                                text = if (isHi) "वर्तमान स्तर पुनः खेलें" else "Reattempt Current Level",
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     color = TextSecondaryMuted,
                                     fontWeight = FontWeight.SemiBold,
@@ -476,234 +630,36 @@ fun ResultScreen(
                             )
                         }
                     }
+
+                    // 4. Back to Levels Button
+                    OutlinedButton(
+                        onClick = {
+                            FeedbackManager.triggerClick()
+                            onBackToLevels()
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(46.dp)
+                            .testTag("result_dialog_back_button")
+                    ) {
+                        Text(
+                            text = if (isHi) "सभी स्तरों पर वापस जाएं" else "Back to Level List",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                color = TextSecondaryMuted,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp
+                            )
+                        )
+                    }
                 }
             }
         }
-    }
 
-    // Base Underlying Screen with Summary Card and Actions
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        topBar = {
-            ExamTopAppBar(
-                title = "${AppStrings.reasoningText(currentLanguage)} - Level $levelNumber",
-                currentStreak = currentStreak,
-                todayPoints = todayPoints,
-                dailyTarget = dailyTarget,
-                onBackClick = onBackToLevels,
-                onSettingsClick = onOpenSettings
-            )
-        },
-        containerColor = OffWhiteBackground
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            // Result Overview Card
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("result_card"),
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfacePureWhite),
-                border = BorderStroke(1.dp, CardBorder),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(22.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = "${AppStrings.reasoningText(currentLanguage)} • Level $levelNumber",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = NavyPrimary,
-                            fontSize = 13.sp
-                        )
-                    )
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    Text(
-                        text = AppStrings.completedTitle(currentLanguage),
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = TextPrimaryNavy,
-                            fontSize = 22.sp
-                        ),
-                        modifier = Modifier.testTag("result_completed_title")
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Text(
-                        text = AppStrings.yourScore(currentLanguage, score, totalQuestions),
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            color = TextPrimaryNavy,
-                            fontSize = 20.sp
-                        ),
-                        modifier = Modifier.testTag("result_score_display")
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Text(
-                        text = AppStrings.pointsEarnedSummary(currentLanguage, pointsEarned),
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF16A34A),
-                            fontSize = 14.sp
-                        ),
-                        modifier = Modifier.testTag("result_points_earned")
-                    )
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    val statusLabel = if (isPassed) AppStrings.statusPassedLabel(currentLanguage) else AppStrings.statusFailedLabel(currentLanguage)
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = if (isPassed) Color(0xFFDCFCE7) else Color(0xFFFEE2E2),
-                        modifier = Modifier.testTag("result_status_badge")
-                    ) {
-                        Text(
-                            text = statusLabel,
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = if (isPassed) Color(0xFF15803D) else Color(0xFFB91C1C),
-                                fontSize = 14.sp
-                            ),
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(20.dp))
-
-                    // Action buttons
-                    Button(
-                        onClick = {
-                            SoundManager.playTap()
-                            onOpenDetailedReview()
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .testTag("result_detailed_review_btn"),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Visibility,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = AppStrings.reviewAnswers(currentLanguage),
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White,
-                                fontSize = 15.sp
-                            )
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    if (isPassed && isNextLevelUnlocked && hasNextLevel) {
-                        Button(
-                            onClick = {
-                                SoundManager.playTap()
-                                onNextLevel()
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .testTag("result_next_level_btn"),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A))
-                        ) {
-                            Text(
-                                text = AppStrings.playNextLevel(currentLanguage),
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White,
-                                    fontSize = 15.sp
-                                )
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(10.dp))
-                    }
-
-                    OutlinedButton(
-                        onClick = {
-                            SoundManager.playTap()
-                            onRetry()
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(46.dp)
-                            .testTag("result_retry_btn"),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.5.dp, NavyPrimary),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = NavyPrimary)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = null,
-                            tint = NavyPrimary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = AppStrings.retry(currentLanguage),
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = NavyPrimary,
-                                fontSize = 15.sp
-                            )
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    OutlinedButton(
-                        onClick = {
-                            SoundManager.playTap()
-                            onBackToLevels()
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(46.dp)
-                            .testTag("result_back_levels_btn"),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, Color(0xFFCBD5E1))
-                    ) {
-                        Text(
-                            text = AppStrings.levelsText(currentLanguage),
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                color = TextPrimaryNavy,
-                                fontSize = 15.sp
-                            )
-                        )
-                    }
-                }
-            }
+        // Festive Celebration Effects overlaid on pass
+        if (isPassed) {
+            CrackersCelebrationEffect(modifier = Modifier.fillMaxSize())
         }
     }
 }

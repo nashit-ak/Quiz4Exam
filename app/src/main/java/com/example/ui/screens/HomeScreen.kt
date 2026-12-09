@@ -3,6 +3,7 @@ package com.example.ui.screens
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -35,10 +36,7 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Spa
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -55,6 +53,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -74,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.example.R
+import com.example.ui.components.BitwareBrandingText
 import com.example.ui.components.ExamTopAppBar
 import com.example.ui.components.Glass3DButton
 import com.example.ui.components.Glass3DCard
@@ -105,7 +105,9 @@ fun HomeScreen(
     currentStreak: Int = 0,
     todayPoints: Int = 0,
     dailyTarget: Int = 15,
+    savedQuestionsCount: Int = 0,
     onOpenSettings: () -> Unit,
+    onOpenSavedQuestions: () -> Unit = {},
     onSelectCentralExam: () -> Unit,
     onSelectStateExam: () -> Unit,
     onSelectReasoning: () -> Unit,
@@ -117,27 +119,14 @@ fun HomeScreen(
     var showStreakProgressModal by remember { mutableStateOf(false) }
     var selectedCard by remember { mutableStateOf<String?>(null) }
 
-    val notificationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { isGranted ->
-        if (isGranted) {
-            StreakNotificationManager.scheduleDailyStreakReminder(context)
-        }
-    }
-
+    // Safely schedule daily streak notification in the background without launching intrusive blocking dialogs
     LaunchedEffect(Unit) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val permissionCheck = ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-            )
-            if (permissionCheck != PackageManager.PERMISSION_GRANTED) {
-                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            } else {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            try {
                 StreakNotificationManager.scheduleDailyStreakReminder(context)
+            } catch (_: Throwable) {
+                // Safe silent fallback
             }
-        } else {
-            StreakNotificationManager.scheduleDailyStreakReminder(context)
         }
     }
 
@@ -146,6 +135,7 @@ fun HomeScreen(
             currentStreak = currentStreak,
             todayPoints = todayPoints,
             dailyTarget = dailyTarget,
+            currentLanguage = currentLanguage,
             onDismiss = { showStreakProgressModal = false }
         )
     }
@@ -155,22 +145,32 @@ fun HomeScreen(
         topBar = {
             ExamTopAppBar(
                 title = AppStrings.appTitle(currentLanguage),
-                subtitle = "Practice Today | Better Tomorrow",
+                subtitle = AppStrings.homeAppSubtitle(currentLanguage),
                 currentStreak = currentStreak,
                 todayPoints = todayPoints,
                 dailyTarget = dailyTarget,
+                currentLanguage = currentLanguage,
+                savedQuestionsCount = savedQuestionsCount,
+                onSavedQuestionsClick = onOpenSavedQuestions,
                 onSettingsClick = onOpenSettings
             )
         },
         bottomBar = {
-            Box(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(Color(0xFFF4F7FB))
                     .navigationBarsPadding()
-                    .padding(horizontal = 18.dp, vertical = 10.dp)
+                    .padding(horizontal = 18.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                MotivationalQuoteBanner()
+                MotivationalQuoteBanner(currentLanguage = currentLanguage)
+                Spacer(modifier = Modifier.height(10.dp))
+                BitwareBrandingText(
+                    currentLanguage = currentLanguage,
+                    showDevelopedBy = true,
+                    modifier = Modifier.testTag("home_branding_by_bitware")
+                )
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -192,13 +192,16 @@ fun HomeScreen(
                     .testTag("greetings_heading")
             ) {
                 Text(
-                    text = "Welcome Back, Champion!",
+                    text = AppStrings.welcomeHeading(currentLanguage),
                     style = MaterialTheme.typography.headlineMedium.copy(
                         fontWeight = FontWeight.ExtraBold,
                         color = Color(0xFF0F172A),
-                        fontSize = 24.sp,
-                        letterSpacing = (-0.5).sp
-                    )
+                        fontSize = 22.sp,
+                        letterSpacing = (-0.4).sp
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
@@ -210,7 +213,7 @@ fun HomeScreen(
             Spacer(modifier = Modifier.height(4.dp))
 
             Text(
-                text = "What would you like to learn today?",
+                text = AppStrings.welcomeSubtitle(currentLanguage),
                 style = MaterialTheme.typography.bodyLarge.copy(
                     color = Color(0xFF64748B),
                     fontSize = 15.sp,
@@ -219,23 +222,23 @@ fun HomeScreen(
                 modifier = Modifier.testTag("greetings_subtitle")
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
             // Card 1: Brain-Matrix (Hero Active Card with Futuristic Sheen Sweep & Pulsing Neon Glow)
             ExamCategoryCard(
-                title = "Brain-Matrix",
-                description = "100 Speed Questions across Mixed Topics",
+                title = AppStrings.brainMatrixTitle(currentLanguage),
+                description = AppStrings.brainMatrixSubtitle(currentLanguage),
                 iconPainter = painterResource(R.drawable.ic_quiz4exam_logo),
                 iconBackgroundColor = Color.Transparent,
                 iconSize = 40.dp,
-                badgeText = "Let's Go!",
+                badgeText = AppStrings.brainMatrixButton(currentLanguage),
                 badgeContainerColor = Color(0xFFE0EFFF),
                 badgeTextColor = Color(0xFF0066FF),
                 actionButtonColor = Color(0xFF0066FF),
-                actionContentDescription = "Start Brain-Matrix Test",
-                metaItem1 = MetaItem(Icons.Default.Description, "100 Questions"),
-                metaItem2 = MetaItem(Icons.Default.BarChart, "Mixed Topics"),
-                metaItem3 = MetaItem(Icons.Default.Bolt, "Instant Results"),
+                actionContentDescription = AppStrings.brainMatrixTitle(currentLanguage),
+                metaItem1 = MetaItem(Icons.Default.Description, AppStrings.brainMatrixTag100(currentLanguage)),
+                metaItem2 = MetaItem(Icons.Default.BarChart, AppStrings.brainMatrixTagMixed(currentLanguage)),
+                metaItem3 = MetaItem(Icons.Default.Bolt, AppStrings.brainMatrixTagInstant(currentLanguage)),
                 isSelected = selectedCard == "brain_matrix",
                 enableSheenSweep = true,
                 onClick = {
@@ -250,20 +253,20 @@ fun HomeScreen(
 
             // Card 2: State Competitive Exam - Fully active with Jharkhand Map Watermark
             ExamCategoryCard(
-                title = "State Competitive Exam",
-                description = "Prepare for State PSC, Police, Teaching & more",
+                title = AppStrings.stateExamCardTitle(currentLanguage),
+                description = AppStrings.stateExamCardSubtitle(currentLanguage),
                 iconPainter = painterResource(R.drawable.ic_india_3d_states),
                 iconBackgroundColor = Color(0xFFF3F4F6),
                 iconSize = 36.dp,
                 watermarkPainter = painterResource(R.drawable.ic_jharkhand_watermark),
-                badgeText = "Explore",
+                badgeText = AppStrings.stateExamCardAction(currentLanguage),
                 badgeContainerColor = Color(0xFFE0EFFF),
                 badgeTextColor = Color(0xFF0066FF),
                 actionButtonColor = Color(0xFF0066FF),
-                actionContentDescription = "Explore State Competitive Exams",
-                metaItem1 = MetaItem(Icons.AutoMirrored.Filled.MenuBook, "State Content"),
-                metaItem2 = MetaItem(Icons.Default.BarChart, "Bilingual"),
-                metaItem3 = MetaItem(Icons.Default.Explore, "Explore Now"),
+                actionContentDescription = AppStrings.stateExamCardTitle(currentLanguage),
+                metaItem1 = MetaItem(Icons.AutoMirrored.Filled.MenuBook, AppStrings.stateExamTagContent(currentLanguage)),
+                metaItem2 = MetaItem(Icons.Default.BarChart, AppStrings.stateExamTagBilingual(currentLanguage)),
+                metaItem3 = MetaItem(Icons.Default.Explore, AppStrings.stateExamTagExploreNow(currentLanguage)),
                 isSelected = selectedCard == "state_exam",
                 enableSheenSweep = selectedCard == "state_exam" || selectedCard == null,
                 onClick = {
@@ -276,32 +279,30 @@ fun HomeScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Card 3: Central Competitive Exam
+            // Card 3: Central Competitive Exam (Clean muted Coming Soon placeholder, non-navigable)
             ExamCategoryCard(
-                title = "Central Competitive Exam",
-                description = "Prepare for UPSC, SSC, Banking, Railways & more",
+                title = AppStrings.centralExamCardTitle(currentLanguage),
+                description = AppStrings.centralExamCardSubtitle(currentLanguage),
                 iconPainter = painterResource(R.drawable.ic_central_exam_building),
-                iconBackgroundColor = Color(0xFFF3F4F6),
+                iconBackgroundColor = Color(0xFFF1F5F9),
                 iconSize = 34.dp,
-                badgeText = "Soon",
-                badgeContainerColor = Color(0xFFF1F5F9),
-                badgeTextColor = Color(0xFF64748B),
-                actionButtonColor = Color(0xFFCBD5E1).copy(alpha = 0.6f),
-                actionContentDescription = "Coming Soon",
-                metaItem1 = MetaItem(Icons.AutoMirrored.Filled.MenuBook, "All Subjects"),
-                metaItem2 = MetaItem(Icons.Default.BarChart, "Level-wise"),
-                metaItem3 = MetaItem(Icons.Default.Lock, "Coming Soon"),
-                isSelected = selectedCard == "central_exam",
+                badgeText = AppStrings.centralExamStatusComingSoon(currentLanguage),
+                badgeContainerColor = Color(0xFFE2E8F0),
+                badgeTextColor = Color(0xFF475569),
+                actionButtonColor = Color(0xFFCBD5E1),
+                actionContentDescription = AppStrings.centralExamStatusComingSoon(currentLanguage),
+                metaItem1 = MetaItem(Icons.AutoMirrored.Filled.MenuBook, AppStrings.centralExamTagAllSubjects(currentLanguage)),
+                metaItem2 = MetaItem(Icons.Default.BarChart, AppStrings.centralExamTagLevelWise(currentLanguage)),
+                metaItem3 = MetaItem(Icons.Default.Lock, AppStrings.centralExamStatusComingSoon(currentLanguage)),
+                isSelected = false,
+                isComingSoon = true,
                 enableSheenSweep = false,
                 onClick = {
-                    selectedCard = "central_exam"
-                    SoundManager.playTap()
-                    scope.launch {
-                        snackbarHostState.showSnackbar(
-                            message = "Central Competitive Exam modules are coming soon!"
-                        )
-                    }
-                    onSelectCentralExam()
+                    Toast.makeText(
+                        context,
+                        AppStrings.centralExamSnackbarMessage(currentLanguage),
+                        Toast.LENGTH_SHORT
+                    ).show()
                 },
                 testTag = "category_central_exam"
             )
@@ -326,45 +327,59 @@ private fun ExamCategoryCard(
     metaItem2: MetaItem,
     metaItem3: MetaItem,
     isSelected: Boolean = false,
+    isComingSoon: Boolean = false,
     enableSheenSweep: Boolean = false,
     onClick: () -> Unit,
     testTag: String,
     watermarkPainter: Painter? = null,
     iconBackgroundColor: Color = Color(0xFFF3F4F6),
     iconSize: Dp = 36.dp,
-    badgeText: String = "Soon",
+    badgeText: String = "Coming Soon",
     badgeContainerColor: Color = Color(0xFFF1F5F9),
     badgeTextColor: Color = Color(0xFF64748B),
     actionButtonColor: Color = Color(0xFFCBD5E1).copy(alpha = 0.6f),
     actionContentDescription: String = "Coming Soon"
 ) {
-    val glassCardGradient = Brush.verticalGradient(
-        colors = listOf(
-            Color(0xFAFFFFFF),
-            Color(0xF0F8FAFC)
+    val glassCardGradient = if (isComingSoon) {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color(0xF5F8FAFC),
+                Color(0xF0F1F5F9)
+            )
         )
-    )
+    } else {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color(0xFAFFFFFF),
+                Color(0xF0F8FAFC)
+            )
+        )
+    }
 
     Glass3DCard(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
             .testTag(testTag),
-        isSelected = isSelected,
-        enableSheenSweep = enableSheenSweep,
+        isSelected = if (isComingSoon) false else isSelected,
+        enableSheenSweep = if (isComingSoon) false else enableSheenSweep,
         shape = RoundedCornerShape(20.dp),
-        containerColor = Color.White.copy(alpha = 0.88f),
+        containerColor = if (isComingSoon) Color(0xFFF8FAFC) else Color.White.copy(alpha = 0.88f),
         backgroundBrush = glassCardGradient,
-        glassRimColor = Color.White.copy(alpha = 0.70f),
+        glassRimColor = if (isComingSoon) Color(0xFFE2E8F0) else Color.White.copy(alpha = 0.70f),
         neonGlowColor = Color(0xFF0066FF),
         ambientShadowColor = Color(0x1F0A2540),
-        defaultElevation = 6.dp,
-        selectedElevation = 8.dp,
-        pressedElevation = 2.dp,
-        pressedScale = 0.97f,
-        pressedTranslationY = 2.dp
+        defaultElevation = if (isComingSoon) 2.dp else 6.dp,
+        selectedElevation = if (isComingSoon) 2.dp else 8.dp,
+        pressedElevation = if (isComingSoon) 2.dp else 2.dp,
+        pressedScale = if (isComingSoon) 1f else 0.97f,
+        pressedTranslationY = if (isComingSoon) 0.dp else 2.dp
     ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .alpha(if (isComingSoon) 0.78f else 1f)
+        ) {
             // Absolute Background Vector Map Watermark (locked aspect ratio, zero touch interception)
             if (watermarkPainter != null) {
                 Box(
@@ -464,16 +479,17 @@ private fun ExamCategoryCard(
 
                         Spacer(modifier = Modifier.height(4.dp))
 
-                        Glass3DButton(
-                            onClick = onClick,
-                            size = 28.dp,
-                            buttonColor = actionButtonColor,
-                            depthShadowColor = if (isSelected) Color(0x660066FF) else Color(0x330A2540)
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(actionButtonColor),
+                            contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                imageVector = if (isComingSoon) Icons.Default.Lock else Icons.AutoMirrored.Filled.ArrowForward,
                                 contentDescription = actionContentDescription,
-                                tint = Color.White,
+                                tint = if (isComingSoon) Color(0xFF64748B) else Color.White,
                                 modifier = Modifier.size(13.dp)
                             )
                         }
@@ -548,7 +564,7 @@ private fun MetaBadge(
  * - Right leaves icon with "Better You / Brighter Future".
  */
 @Composable
-private fun MotivationalQuoteBanner() {
+private fun MotivationalQuoteBanner(currentLanguage: String) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -580,7 +596,7 @@ private fun MotivationalQuoteBanner() {
 
                 Column {
                     Text(
-                        text = "Small steps every day",
+                        text = AppStrings.footerQuoteLine1(currentLanguage),
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontWeight = FontWeight.Medium,
                             fontStyle = FontStyle.Italic,
@@ -589,7 +605,7 @@ private fun MotivationalQuoteBanner() {
                         )
                     )
                     Text(
-                        text = "lead to big results.",
+                        text = AppStrings.footerQuoteLine2(currentLanguage),
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontWeight = FontWeight.Medium,
                             fontStyle = FontStyle.Italic,
@@ -625,7 +641,7 @@ private fun MotivationalQuoteBanner() {
                 Spacer(modifier = Modifier.width(6.dp))
                 Column {
                     Text(
-                        text = "Better You",
+                        text = AppStrings.footerMottoBetterYou(currentLanguage),
                         style = MaterialTheme.typography.labelSmall.copy(
                             color = Color(0xFF64748B),
                             fontWeight = FontWeight.Normal,
@@ -634,7 +650,7 @@ private fun MotivationalQuoteBanner() {
                         )
                     )
                     Text(
-                        text = "Brighter Future",
+                        text = AppStrings.footerMottoBrighterFuture(currentLanguage),
                         style = MaterialTheme.typography.labelSmall.copy(
                             color = Color(0xFF64748B),
                             fontWeight = FontWeight.Normal,

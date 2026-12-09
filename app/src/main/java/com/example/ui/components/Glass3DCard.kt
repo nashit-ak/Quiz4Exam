@@ -97,7 +97,7 @@ fun Glass3DCard(
         label = "glass_card_trans_y"
     )
 
-    // Dynamic elevation: drops to 2.5dp on press, rises to 10dp when selected, 8dp resting
+    // Dynamic elevation: drops to 2dp when pressed, rises to 6dp when selected, 4dp resting
     val elevation by animateDpAsState(
         targetValue = when {
             activePressed -> pressedElevation
@@ -109,29 +109,6 @@ fun Glass3DCard(
             stiffness = 400f
         ),
         label = "glass_card_elevation"
-    )
-
-    // Neon Breathing Glow Animation (loops shadow opacity between 0.35 and 0.65 when selected)
-    val infiniteTransition = rememberInfiniteTransition(label = "glass_card_infinite")
-    val neonGlowAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.38f,
-        targetValue = 0.68f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1600, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "neon_glow_pulse"
-    )
-
-    // Animated light sheen sweep progress (0f to 1f continuously every 3.2 seconds)
-    val sheenProgress by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 3200, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "sheen_sweep_progress"
     )
 
     // Animated rim border color: neon blue when active/selected, frosted specular white when resting
@@ -146,83 +123,31 @@ fun Glass3DCard(
         label = "glass_border_width"
     )
 
-    // Shadow color: vivid neon glow aura when selected, deep multi-stage ambient shadow when resting
-    val shadowColor = if (isSelected) {
-        neonGlowColor.copy(alpha = neonGlowAlpha)
-    } else {
-        ambientShadowColor
-    }
-
     Card(
+        onClick = onClick,
+        enabled = enabled,
+        interactionSource = interactionSource,
         modifier = modifier
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
                 this.translationY = translationY.toPx()
-            }
-            .shadow(
-                elevation = elevation,
-                shape = shape,
-                ambientColor = shadowColor,
-                spotColor = shadowColor
-            )
-            .clip(shape)
-            .then(
-                if (enabled) {
-                    Modifier.clickable(
-                        interactionSource = interactionSource,
-                        indication = if (hasRipple) ripple() else null,
-                        onClick = onClick
-                    )
-                } else {
-                    Modifier
-                }
-            ),
+            },
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = containerColor),
         border = BorderStroke(activeBorderWidth, activeBorderColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = elevation)
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = elevation,
+            pressedElevation = pressedElevation,
+            focusedElevation = selectedElevation,
+            hoveredElevation = selectedElevation
+        )
     ) {
         Box(
             modifier = Modifier
                 .then(
                     if (backgroundBrush != null) {
                         Modifier.background(backgroundBrush)
-                    } else {
-                        Modifier
-                    }
-                )
-                .then(
-                    if (enableSheenSweep && enabled) {
-                        Modifier.drawWithContent {
-                            drawContent()
-
-                            // Only render sheen during the active sweep window (0.0 to 0.45 of the cycle)
-                            if (sheenProgress <= 0.45f) {
-                                val normalizedProgress = sheenProgress / 0.45f
-                                val sweepWidth = size.width * 0.40f
-                                val totalDistance = size.width + size.height + sweepWidth * 2
-                                val currentOffset = -sweepWidth + totalDistance * normalizedProgress
-
-                                // Diagonal sweep at approximately -30 degrees
-                                val startX = currentOffset - sweepWidth
-                                val startY = 0f
-                                val endX = currentOffset + sweepWidth
-                                val endY = size.height
-
-                                val sheenBrush = Brush.linearGradient(
-                                    colors = listOf(
-                                        Color.Transparent,
-                                        Color.White.copy(alpha = 0.40f),
-                                        Color.Transparent
-                                    ),
-                                    start = Offset(startX, startY),
-                                    end = Offset(endX, endY)
-                                )
-
-                                drawRect(brush = sheenBrush)
-                            }
-                        }
                     } else {
                         Modifier
                     }

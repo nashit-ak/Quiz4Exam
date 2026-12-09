@@ -1,11 +1,8 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,16 +20,16 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.BookmarkBorder
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,24 +38,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ui.theme.NavyPrimary
-import com.example.ui.theme.TextPrimaryNavy
-import com.example.ui.theme.TextSecondaryMuted
+import com.example.R
+import com.example.ui.theme.BrandBlue
+import com.example.util.AppStrings
 import com.example.util.SoundManager
 
 /**
  * Top App Bar with full Safe Area Insets support.
  * Background color strictly set to #0066FF.
- * Features the official graduation cap logo on a #0066FF rounded square placed
- * directly to the left of the title for a cohesive brand identity globally.
+ * Features:
+ * - Unified Quiz4Exam logo & flexible title/subtitle (`weight(1f)`) preventing clipping on 360dp screens
+ * - Compact Streak pill (`🔥 0d • 0/15` / `🔥 0दि • 0/15`)
+ * - Optional Badged Bookmark icon button immediately to the left of the Settings gear icon
  */
 @Composable
 fun ExamTopAppBar(
@@ -67,6 +64,9 @@ fun ExamTopAppBar(
     currentStreak: Int = 0,
     todayPoints: Int = 0,
     dailyTarget: Int = 15,
+    currentLanguage: String = "en",
+    savedQuestionsCount: Int = 0,
+    onSavedQuestionsClick: (() -> Unit)? = null,
     onBackClick: (() -> Unit)? = null,
     onSettingsClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
@@ -75,7 +75,7 @@ fun ExamTopAppBar(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = Color(0xFF0066FF), // Strictly #0066FF Vibrant Blue
+        color = BrandBlue, // Exact #0066FF Brand Blue
         shadowElevation = 3.dp
     ) {
         Column(
@@ -90,8 +90,8 @@ fun ExamTopAppBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 58.dp)
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                    .heightIn(min = 64.dp)
+                    .padding(start = 10.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Optional Back Navigation Button
@@ -107,25 +107,30 @@ fun ExamTopAppBar(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = AppStrings.back(currentLanguage),
                             tint = Color.White
                         )
                     }
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(modifier = Modifier.width(2.dp))
                 } else {
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
                 }
 
-                // Official App Logo: Unified Quiz4Exam brand logo
+                // Official App Logo: Identical to Brain-Matrix icon (#0066FF rounded square + crisp white cap + subtle 1dp border)
                 AppLogo(
-                    size = 32.dp,
-                    elevation = 2.dp,
+                    size = 36.dp,
+                    cornerRadius = 10.dp,
+                    iconSize = 22.dp,
+                    containerColor = BrandBlue,
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)),
+                    iconResId = R.drawable.ic_graduation_cap_white,
+                    elevation = 0.dp,
                     modifier = Modifier.testTag("top_bar_logo")
                 )
 
                 Spacer(modifier = Modifier.width(10.dp))
 
-                // Screen Title and optional Subtitle: directly to the right of the logo
+                // Screen Title and optional Subtitle: weight(1f) ensures balanced fit on 360dp screens
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -139,7 +144,7 @@ fun ExamTopAppBar(
                         ),
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
-                            fontSize = if (subtitle != null) 17.sp else 18.sp
+                            fontSize = if (subtitle != null) 16.5.sp else 17.5.sp
                         ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -149,8 +154,8 @@ fun ExamTopAppBar(
                         Text(
                             text = subtitle,
                             style = MaterialTheme.typography.labelSmall.copy(
-                                color = Color.White.copy(alpha = 0.9f),
-                                fontSize = 11.sp,
+                                color = Color.White.copy(alpha = 0.88f),
+                                fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Normal
                             ),
                             maxLines = 1,
@@ -160,14 +165,15 @@ fun ExamTopAppBar(
                     }
                 }
 
-                // Dynamic Streak Widget: Golden/yellow rounded pill with fire icon "🔥 0 Days (0/15 pts)"
+                // Compact Streak Pill: "🔥 0d • 0/15" (EN) / "🔥 0दि • 0/15" (HI)
+                val cappedPoints = todayPoints.coerceAtMost(dailyTarget)
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color(0xFF0066FF),
-                    border = BorderStroke(1.2.dp, Color(0xFFFFD700)), // Premium golden yellow border
-                    shadowElevation = 2.dp,
+                    shape = RoundedCornerShape(50),
+                    color = Color.Black.copy(alpha = 0.22f),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
                     modifier = Modifier
-                        .padding(vertical = 4.dp, horizontal = 2.dp)
+                        .height(30.dp)
+                        .clip(RoundedCornerShape(50))
                         .clickable {
                             SoundManager.playTap()
                             showStreakDialog = true
@@ -175,45 +181,94 @@ fun ExamTopAppBar(
                         .testTag("top_bar_streak_widget")
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.LocalFireDepartment,
-                            contentDescription = "Streak",
-                            tint = Color(0xFFFFD700), // Vibrant gold flame icon
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(3.dp))
                         Text(
-                            text = "$currentStreak ${if (currentStreak == 1) "Day" else "Days"} ($todayPoints/$dailyTarget pts)",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Bold,
+                            text = AppStrings.compactStreakPillText(
+                                lang = currentLanguage,
+                                streak = currentStreak,
+                                points = cappedPoints,
+                                target = dailyTarget
+                            ),
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.SemiBold,
                                 color = Color.White,
-                                fontSize = 11.sp
-                            )
+                                fontSize = 12.sp
+                            ),
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
 
-                // Settings Icon Button
-                if (onSettingsClick != null) {
-                    IconButton(
-                        onClick = {
-                            SoundManager.playTap()
-                            onSettingsClick()
-                        },
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("top_bar_settings_button")
+                // Action Icons: Bookmark (with optional count badge) + Settings Gear
+                if (onSavedQuestionsClick != null || onSettingsClick != null) {
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = "Settings",
-                            tint = Color.White,
-                            modifier = Modifier.size(22.dp)
-                        )
+                        if (onSavedQuestionsClick != null) {
+                            IconButton(
+                                onClick = {
+                                    SoundManager.playTap()
+                                    onSavedQuestionsClick()
+                                },
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .testTag("top_bar_bookmark_button")
+                            ) {
+                                BadgedBox(
+                                    badge = {
+                                        if (savedQuestionsCount > 0) {
+                                            Badge(
+                                                containerColor = Color(0xFFFFD54F),
+                                                contentColor = Color(0xFF0F172A),
+                                                modifier = Modifier.testTag("top_bar_bookmark_badge")
+                                            ) {
+                                                Text(
+                                                    text = if (savedQuestionsCount > 99) "99+" else "$savedQuestionsCount",
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.ExtraBold
+                                                )
+                                            }
+                                        }
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = if (savedQuestionsCount > 0) {
+                                            Icons.Rounded.Bookmark
+                                        } else {
+                                            Icons.Rounded.BookmarkBorder
+                                        },
+                                        contentDescription = AppStrings.savedQuestionsTitle(currentLanguage),
+                                        tint = Color.White,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        if (onSettingsClick != null) {
+                            IconButton(
+                                onClick = {
+                                    SoundManager.playTap()
+                                    onSettingsClick()
+                                },
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .testTag("top_bar_settings_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Settings,
+                                    contentDescription = AppStrings.settingsTitle(currentLanguage),
+                                    tint = Color.White,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -226,6 +281,7 @@ fun ExamTopAppBar(
             currentStreak = currentStreak,
             todayPoints = todayPoints,
             dailyTarget = dailyTarget,
+            currentLanguage = currentLanguage,
             onDismiss = {
                 SoundManager.playTap()
                 showStreakDialog = false

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_blue">#0066FF</color>
+    <color name="brand_splash_background">#0066FF</color>
+    <color name="brand_royal_blue">#0066FF</color>
+    <color name="brand_royal_blue_dark">#0052CC</color>
+</resources>

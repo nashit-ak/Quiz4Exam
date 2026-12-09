@@ -8,11 +8,11 @@ import androidx.compose.ui.graphics.Color
 
 private val DarkColorScheme =
     darkColorScheme(
-        primary = VibrantBlue, // #0066FF
+        primary = BrandBlue, // #0066FF
         onPrimary = Color.White,
         primaryContainer = NavyDark,
         onPrimaryContainer = Color.White,
-        secondary = VibrantBlue,
+        secondary = BrandBlue,
         onSecondary = Color.White,
         background = Color(0xFF0F172A),
         onBackground = Color.White,
@@ -25,11 +25,11 @@ private val DarkColorScheme =
 
 private val LightColorScheme =
     lightColorScheme(
-        primary = VibrantBlue, // #0066FF
+        primary = BrandBlue, // #0066FF
         onPrimary = Color.White,
         primaryContainer = IceBlue,
         onPrimaryContainer = NavyDark,
-        secondary = VibrantBlue,
+        secondary = BrandBlue,
         onSecondary = Color.White,
         background = OffWhiteBackground,
         onBackground = TextPrimaryNavy,

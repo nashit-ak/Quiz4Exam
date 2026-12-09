@@ -2,13 +2,14 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Vibrant Blue (#0066FF) Primary Palette for Quiz4Exam
-val VibrantBlue = Color(0xFF0066FF)
-val NavyPrimary = Color(0xFF0066FF) // Enforcing vibrant blue #0066FF as main primary
-val RoyalBlue = Color(0xFF0066FF)
+// Exact Brand Blue (#0066FF) Primary Palette for Quiz4Exam
+val BrandBlue = Color(0xFF0066FF)
+val VibrantBlue = BrandBlue
+val NavyPrimary = BrandBlue
+val RoyalBlue = BrandBlue
 val NavyDark = Color(0xFF0052CC)   // Deep tone of #0066FF
 val NavyLight = Color(0xFF3385FF)  // Light tint of #0066FF
-val IndigoAccent = Color(0xFF0066FF)
+val IndigoAccent = BrandBlue
 val IceBlue = Color(0xFFEFF6FF)
 val OffWhiteBackground = Color(0xFFF8FAFC)
 val SurfacePureWhite = Color(0xFFFFFFFF)

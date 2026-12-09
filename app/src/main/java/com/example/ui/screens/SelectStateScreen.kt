@@ -97,6 +97,7 @@ fun SelectStateScreen(
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
     onSelectState: (String) -> Unit,
+    onSelectJharkhand: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -110,8 +111,7 @@ fun SelectStateScreen(
                 id = "jharkhand",
                 name = "Jharkhand",
                 hindiName = "झारखंड",
-                isLocked = false,
-                examCount = "Active • 10+ Exams"
+                isLocked = false
             ),
             StateCardItem(
                 id = "bihar",
@@ -178,6 +178,7 @@ fun SelectStateScreen(
                 currentStreak = currentStreak,
                 todayPoints = todayPoints,
                 dailyTarget = dailyTarget,
+                currentLanguage = currentLanguage,
                 onBackClick = {
                     SoundManager.playTap()
                     onBack()
@@ -280,7 +281,11 @@ fun SelectStateScreen(
                         currentLanguage = currentLanguage,
                         onClick = {
                             SoundManager.playTap()
-                            onSelectState(stateItem.name)
+                            if (onSelectJharkhand != null) {
+                                onSelectJharkhand()
+                            } else {
+                                onSelectState(stateItem.name)
+                            }
                         }
                     )
                 } else {
@@ -419,7 +424,7 @@ private fun JharkhandActiveCard(
                 // Bottom-Left Section: State Name Text in Crisp White
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        text = item.name,
+                        text = if (currentLanguage == "hi") item.hindiName else item.name,
                         style = MaterialTheme.typography.titleMedium.copy(
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
@@ -430,17 +435,19 @@ private fun JharkhandActiveCard(
                         modifier = Modifier.testTag("state_name_${item.id}")
                     )
 
-                    Spacer(modifier = Modifier.height(2.dp))
+                    if (!item.examCount.isNullOrBlank()) {
+                        Spacer(modifier = Modifier.height(2.dp))
 
-                    Text(
-                        text = if (currentLanguage == "hi") "सक्रिय • 10+ परीक्षाएं" else (item.examCount ?: "Active • 10+ Exams"),
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = Color.White.copy(alpha = 0.92f),
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 12.sp
-                        ),
-                        maxLines = 1
-                    )
+                        Text(
+                            text = item.examCount,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                color = Color.White.copy(alpha = 0.92f),
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 12.sp
+                            ),
+                            maxLines = 1
+                        )
+                    }
                 }
             }
         }
@@ -515,7 +522,7 @@ private fun LockedStateCard(
             // Bottom-Left Section: State Name in #374151 and Subtext in #9CA3AF
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = item.name,
+                    text = if (currentLanguage == "hi") item.hindiName else item.name,
                     style = MaterialTheme.typography.titleMedium.copy(
                         color = titleTextColor,
                         fontWeight = FontWeight.Bold,

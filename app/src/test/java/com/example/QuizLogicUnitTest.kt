@@ -85,50 +85,27 @@ class QuizLogicUnitTest {
         assertEquals("सही उत्तर", AppStrings.correctAnswerLabel("hi"))
         assertEquals("Explanation", AppStrings.explanationLabel("en"))
         assertEquals("व्याख्या", AppStrings.explanationLabel("hi"))
+
+        // Check Jharkhand sector strings
+        assertEquals("Select Sector", AppStrings.selectSectorTitle("en"))
+        assertEquals("सेक्टर चुनें", AppStrings.selectSectorTitle("hi"))
+        assertEquals("Jharkhand Exams", AppStrings.jharkhandExamsSubtitle("en"))
+        assertEquals("झारखंड प्रतियोगी परीक्षाएं", AppStrings.jharkhandExamsSubtitle("hi"))
     }
 
     @Test
-    fun verify_calicut_coding_decoding_question_answer_and_explanation() {
-        val level5En = ReasoningLevelsRepository.getQuestionsForLevel(5, "en")
-        val questionEn = level5En.firstOrNull { it.questionText.contains("CALICUT") }
-        assertNotNull(questionEn)
-        assertEquals(1, questionEn!!.correctOptionIndex)
-        assertEquals("8251896", questionEn.options[questionEn.correctOptionIndex])
-        assertEquals(
-            "This is a direct letter substitution pattern. From DELHI, we get I = 1. From CALCUTTA, we get C = 8, A = 2, L = 5, U = 9, T = 6. Substituting these into CALICUT gives: C(8) A(2) L(5) I(1) C(8) U(9) T(6) = 8251896.",
-            questionEn.explanation
-        )
+    fun verify_mental_ability_level_1_and_level_10_questions() {
+        val level1 = ReasoningLevelsRepository.getQuestionsForLevel(1, "en")
+        val q1 = level1.first()
+        assertEquals("Find the next term in the series: 3, 7, 15, 31, 63, ?", q1.questionText)
+        assertEquals("127", q1.options[q1.correctOptionIndex])
+        assertTrue(q1.explanation.contains("31×2+1=63"))
 
-        val level5Hi = ReasoningLevelsRepository.getQuestionsForLevel(5, "hi")
-        val questionHi = level5Hi.firstOrNull { it.questionText.contains("CALICUT") }
-        assertNotNull(questionHi)
-        assertEquals(1, questionHi!!.correctOptionIndex)
-        assertEquals("8251896", questionHi.options[questionHi.correctOptionIndex])
-        assertEquals("9482015739", questionEn.effectiveUid)
-        assertEquals("9482015739", questionHi.effectiveUid)
-    }
-
-    @Test
-    fun verify_teacher_word_formation_question_573062860() {
-        val level4En = ReasoningLevelsRepository.getQuestionsForLevel(4, "en")
-        val questionEn = level4En.firstOrNull { it.uid == "573062860" || it.questionText.contains("TEACHER") }
-        assertNotNull(questionEn)
-        assertEquals("573062860", questionEn!!.effectiveUid)
-        assertEquals("Which word cannot be made from the word 'TEACHER'?", questionEn.questionText)
-        assertEquals(listOf("CHEATER", "REACH", "CHAIR", "HEAR"), questionEn.options)
-        assertEquals(2, questionEn.correctOptionIndex)
-        assertEquals("CHAIR", questionEn.options[questionEn.correctOptionIndex])
-        assertEquals("The letter 'I' in 'CHAIR' is not present in the word 'TEACHER'.", questionEn.explanation)
-        assertEquals("C. CHAIR", questionEn.getFormattedOption(questionEn.correctOptionIndex))
-
-        val level4Hi = ReasoningLevelsRepository.getQuestionsForLevel(4, "hi")
-        val questionHi = level4Hi.firstOrNull { it.uid == "573062860" || it.questionText.contains("TEACHER") }
-        assertNotNull(questionHi)
-        assertEquals("573062860", questionHi!!.effectiveUid)
-        assertEquals(listOf("CHEATER", "REACH", "CHAIR", "HEAR"), questionHi.options)
-        assertEquals(2, questionHi.correctOptionIndex)
-        assertEquals("CHAIR", questionHi.options[questionHi.correctOptionIndex])
-        assertEquals("C. CHAIR", questionHi.getFormattedOption(questionHi.correctOptionIndex))
+        val level10 = ReasoningLevelsRepository.getQuestionsForLevel(10, "en")
+        val q10 = level10.last()
+        assertEquals("Which of the following capital English letters looks exactly identical in a plane mirror?", q10.questionText)
+        assertEquals("M", q10.options[q10.correctOptionIndex])
+        assertTrue(q10.explanation.contains("vertical bilateral symmetry"))
     }
 
     @Test
@@ -156,4 +133,301 @@ class QuizLogicUnitTest {
         assertEquals(0, com.example.util.StreakNotificationManager.REMINDER_MINUTE)
         assertEquals(15, com.example.util.StreakNotificationManager.DAILY_GOAL_POINTS)
     }
+
+    @Test
+    fun verify_jharkhand_gk_all_ten_levels_questions_and_answers() {
+        assertEquals(10, com.example.data.levels.JharkhandGkLevelsRepository.TOTAL_LEVELS)
+        assertEquals(10, com.example.data.levels.JharkhandGkLevelsRepository.QUESTIONS_PER_LEVEL)
+        assertEquals(5, com.example.data.levels.JharkhandGkLevelsRepository.PASS_MARK_THRESHOLD)
+        assertEquals(3, com.example.data.levels.JharkhandGkLevelsRepository.POINTS_PER_CORRECT_ANSWER)
+
+        for (lvl in 1..10) {
+            val enQuestions = com.example.data.levels.JharkhandGkLevelsRepository.getQuestionsForLevel(lvl, "en")
+            val hiQuestions = com.example.data.levels.JharkhandGkLevelsRepository.getQuestionsForLevel(lvl, "hi")
+
+            assertEquals("Jharkhand GK Level $lvl EN must have 10 questions", 10, enQuestions.size)
+            assertEquals("Jharkhand GK Level $lvl HI must have 10 questions", 10, hiQuestions.size)
+
+            enQuestions.forEachIndexed { idx, q ->
+                assertEquals("Category must be Jharkhand GK", "Jharkhand GK", q.category)
+                assertEquals("Question $idx in Level $lvl must have 4 options", 4, q.options.size)
+                assertTrue("Correct option index must be valid", q.correctOptionIndex in 0..3)
+                assertTrue("Question text must not be blank", q.questionText.isNotBlank())
+                assertTrue("Explanation must not be blank", q.explanation.isNotBlank())
+            }
+
+            hiQuestions.forEachIndexed { idx, q ->
+                assertEquals("Category must be Jharkhand GK", "Jharkhand GK", q.category)
+                assertEquals("Question $idx in Level $lvl must have 4 options", 4, q.options.size)
+                assertTrue("Correct option index must be valid", q.correctOptionIndex in 0..3)
+                assertTrue("Question text must not be blank", q.questionText.isNotBlank())
+                assertTrue("Explanation must not be blank", q.explanation.isNotBlank())
+            }
+
+            assertTrue("Level $lvl has non-empty topic EN", com.example.data.levels.JharkhandGkLevelsRepository.getLevelTopic(lvl, "en").isNotBlank())
+            assertTrue("Level $lvl has non-empty topic HI", com.example.data.levels.JharkhandGkLevelsRepository.getLevelTopic(lvl, "hi").isNotBlank())
+        }
+
+        // Check hasNextLevel logic
+        for (lvl in 1..9) {
+            assertTrue("Level $lvl must have next level", com.example.data.levels.JharkhandGkLevelsRepository.hasNextLevel(lvl))
+        }
+        assertFalse("Level 10 has no next level", com.example.data.levels.JharkhandGkLevelsRepository.hasNextLevel(10))
+    }
+
+    @Test
+    fun verify_jharkhand_gk_specific_content_assertions() {
+        // Level 2 Parasnath
+        val lvl2En = com.example.data.levels.JharkhandGkLevelsRepository.getQuestionsForLevel(2, "en")
+        val parasnathQ = lvl2En.first { it.questionText.contains("highest mountain peak") }
+        assertEquals("Parasnath Peak", parasnathQ.options[parasnathQ.correctOptionIndex])
+
+        // Level 3 Damodar
+        val lvl3En = com.example.data.levels.JharkhandGkLevelsRepository.getQuestionsForLevel(3, "en")
+        val damodarQ = lvl3En.first { it.questionText.contains("longest and largest river") }
+        assertEquals("Damodar", damodarQ.options[damodarQ.correctOptionIndex])
+
+        // Level 4 Birsa Munda
+        val lvl4En = com.example.data.levels.JharkhandGkLevelsRepository.getQuestionsForLevel(4, "en")
+        val ulgulanQ = lvl4En.first { it.questionText.contains("Ulgulan") }
+        assertEquals("Birsa Munda", ulgulanQ.options[ulgulanQ.correctOptionIndex])
+
+        // Level 5 Coal Capital
+        val lvl5En = com.example.data.levels.JharkhandGkLevelsRepository.getQuestionsForLevel(5, "en")
+        val coalQ = lvl5En.first { it.questionText.contains("Coal Capital") }
+        assertEquals("Dhanbad", coalQ.options[coalQ.correctOptionIndex])
+
+        // Level 6 Santhal
+        val lvl6En = com.example.data.levels.JharkhandGkLevelsRepository.getQuestionsForLevel(6, "en")
+        val popQ = lvl6En.first { it.questionText.contains("most populous tribal") }
+        assertEquals("Santhal", popQ.options[popQ.correctOptionIndex])
+
+        // Level 7 Babulal Marandi
+        val lvl7En = com.example.data.levels.JharkhandGkLevelsRepository.getQuestionsForLevel(7, "en")
+        val cmQ = lvl7En.first { it.questionText.contains("first Chief Minister") }
+        assertEquals("Babulal Marandi", cmQ.options[cmQ.correctOptionIndex])
+
+        // Level 8 Mineral %
+        val lvl8En = com.example.data.levels.JharkhandGkLevelsRepository.getQuestionsForLevel(8, "en")
+        val mineralQ = lvl8En.first { it.questionText.contains("mineral reserves") }
+        assertEquals("40%", mineralQ.options[mineralQ.correctOptionIndex])
+
+        // Level 9 Jaipal Singh Munda
+        val lvl9En = com.example.data.levels.JharkhandGkLevelsRepository.getQuestionsForLevel(9, "en")
+        val olympicQ = lvl9En.first { it.questionText.contains("Amsterdam (1928)") }
+        assertEquals("Jaipal Singh Munda", olympicQ.options[olympicQ.correctOptionIndex])
+
+        // Level 10 Maluti
+        val lvl10En = com.example.data.levels.JharkhandGkLevelsRepository.getQuestionsForLevel(10, "en")
+        val malutiQ = lvl10En.first { it.questionText.contains("Maluti") }
+        assertEquals("Dumka", malutiQ.options[malutiQ.correctOptionIndex])
+    }
+
+    @Test
+    fun verify_support_email_configuration() {
+        assertEquals("bitware.in@gmail.com", com.example.util.AppConstants.SUPPORT_EMAIL)
+    }
+
+    @Test
+    fun verify_report_question_issue_email_parameters() {
+        val subject = com.example.util.AppConstants.buildReportEmailSubject(
+            subjectName = "Jharkhand GK",
+            levelNumber = 1,
+            questionUID = "1001"
+        )
+        assertEquals("[Question Issue Report] - Subject: Jharkhand GK | Level: 1 | UID: 1001", subject)
+
+        val body = com.example.util.AppConstants.buildReportEmailBody(
+            questionUID = "1001",
+            questionText = "What is the capital of Jharkhand?",
+            selectedIssueType = "Wrong Answer / Options",
+            optionalUserComment = "Option B is incorrect",
+            appVersion = "1.0.0 (Build 1)",
+            deviceInfo = "Google Pixel 8 (Android 14, API 34)"
+        )
+        assertTrue(body.contains("Issue Type: Wrong Answer / Options"))
+        assertTrue(body.contains("Question UID: 1001"))
+        assertTrue(body.contains("Question: What is the capital of Jharkhand?"))
+        assertTrue(body.contains("Reported Reason: Option B is incorrect"))
+        assertTrue(body.contains("App Version: 1.0.0 (Build 1)"))
+        assertTrue(body.contains("Device: Google Pixel 8 (Android 14, API 34)"))
+    }
+
+    @Test
+    fun verify_universal_quiz_config_instantiation() {
+        val questions = com.example.data.levels.ReasoningLevelsRepository.getQuestionsForLevel(1, "en")
+        val config = com.example.data.model.QuizConfig(
+            subjectId = "reasoning",
+            subjectTitle = "Brain-Matrix - L1",
+            levelNumber = 1,
+            timerDurationMinutes = 10,
+            questions = questions
+        )
+        assertEquals("reasoning", config.subjectId)
+        assertEquals("Brain-Matrix - L1", config.subjectTitle)
+        assertEquals(1, config.levelNumber)
+        assertEquals(10, config.questions.size)
+        assertEquals(10, config.timerDurationMinutes)
+        assertEquals(600, config.timerDurationSeconds)
+
+        val repoConfig = com.example.data.repository.QuestionRepository.getQuizConfig("jharkhand_gk", 1, "en")
+        assertEquals("jharkhand_gk", repoConfig.subjectId)
+        assertEquals("Jharkhand GK - L1", repoConfig.subjectTitle)
+        assertEquals(1, repoConfig.levelNumber)
+        assertEquals(10, repoConfig.questions.size)
+        assertEquals(10, repoConfig.timerDurationMinutes)
+        assertEquals(600, repoConfig.timerDurationSeconds)
+    }
+
+    @Test
+    fun verify_subject_theme_matrix_distinct_colors_and_accents() {
+        val themes = com.example.ui.theme.SubjectThemeConfig.allThemes
+        assertEquals(7, themes.size)
+
+        // Verify distinct primary colors (no duplicates)
+        val primaryColors = themes.map { it.primaryColor }.toSet()
+        assertEquals("All 7 subjects must have unique, non-overlapping primary colors", 7, primaryColors.size)
+
+        // Verify exact matrix assignments
+        val jg = com.example.ui.theme.SubjectThemeConfig.JharkhandGk
+        assertEquals(androidx.compose.ui.graphics.Color(0xFF1565C0), jg.primaryColor)
+        assertEquals(androidx.compose.ui.graphics.Color(0xFFE3F2FD), jg.containerColor)
+
+        val gs = com.example.ui.theme.SubjectThemeConfig.GeneralStudies
+        assertEquals(androidx.compose.ui.graphics.Color(0xFFC65102), gs.primaryColor)
+        assertEquals(androidx.compose.ui.graphics.Color(0xFFFFF3E0), gs.containerColor)
+
+        val gl = com.example.ui.theme.SubjectThemeConfig.GeneralLanguage
+        assertEquals(androidx.compose.ui.graphics.Color(0xFF1E7E34), gl.primaryColor)
+        assertEquals(androidx.compose.ui.graphics.Color(0xFFE8F5E9), gl.containerColor)
+
+        val rl = com.example.ui.theme.SubjectThemeConfig.RegionalLanguage
+        assertEquals(androidx.compose.ui.graphics.Color(0xFF880E4F), rl.primaryColor)
+        assertEquals(androidx.compose.ui.graphics.Color(0xFFFCE4EC), rl.containerColor)
+        assertEquals(com.example.R.drawable.ic_mandar_drum, rl.iconRes)
+
+        val qa = com.example.ui.theme.SubjectThemeConfig.QuantitativeAptitude
+        assertEquals(androidx.compose.ui.graphics.Color(0xFF00695C), qa.primaryColor)
+        assertEquals(androidx.compose.ui.graphics.Color(0xFFE0F2F1), qa.containerColor)
+
+        val ma = com.example.ui.theme.SubjectThemeConfig.MentalAbility
+        assertEquals(androidx.compose.ui.graphics.Color(0xFF512DA8), ma.primaryColor)
+        assertEquals(androidx.compose.ui.graphics.Color(0xFFEDE7F6), ma.containerColor)
+
+        val ck = com.example.ui.theme.SubjectThemeConfig.ComputerKnowledge
+        assertEquals(androidx.compose.ui.graphics.Color(0xFF1A237E), ck.primaryColor)
+        assertEquals(androidx.compose.ui.graphics.Color(0xFFE8EAF6), ck.containerColor)
+    }
+
+    @Test
+    fun verify_quiz_result_and_level_unlock_criteria() {
+        // Test passing result (score >= 5)
+        val passedResult = com.example.data.model.QuizResult(
+            subjectId = "jharkhand_gk",
+            subjectTitle = "Jharkhand GK - L1",
+            levelNumber = 1,
+            score = 8,
+            totalQuestions = 10,
+            isPassed = true,
+            pointsEarned = 24,
+            timeTakenSeconds = 245
+        )
+        assertEquals(true, passedResult.isPassed)
+        assertEquals(8, passedResult.score)
+        assertEquals(24, passedResult.pointsEarned)
+        assertEquals(245, passedResult.timeTakenSeconds)
+        assertTrue("Score >= 5 must pass", passedResult.score >= 5)
+
+        // Test failing result (score < 5)
+        val failedResult = com.example.data.model.QuizResult(
+            subjectId = "jharkhand_gk",
+            subjectTitle = "Jharkhand GK - L1",
+            levelNumber = 1,
+            score = 4,
+            totalQuestions = 10,
+            isPassed = false,
+            pointsEarned = 12,
+            timeTakenSeconds = 310
+        )
+        assertEquals(false, failedResult.isPassed)
+        assertEquals(4, failedResult.score)
+        assertTrue("Score < 5 must not pass", failedResult.score < 5)
+    }
+
+    @Test
+    fun verify_streak_calculation_rules() {
+        val today = "2026-10-18"
+        val yesterday = "2026-10-17"
+        val twoDaysAgo = "2026-10-16"
+
+        // 1. If yesterday: currentStreak + 1
+        assertTrue(com.example.data.repository.UserPreferencesRepository.isYesterday(yesterday, today))
+
+        // 2. If today: streak remains unchanged
+        assertFalse(com.example.data.repository.UserPreferencesRepository.isYesterday(today, today))
+
+        // 3. If gap > 1 day: reset
+        assertFalse(com.example.data.repository.UserPreferencesRepository.isYesterday(twoDaysAgo, today))
+    }
+
+    @Test
+    fun verify_points_allocation_rules() {
+        // Correct answer: +1 pt, Level passed (score >= 5): +5 bonus pts
+        val scorePassed = 7
+        val isPassed = scorePassed >= 5
+        val earnedPointsPassed = (scorePassed * com.example.data.repository.UserPreferencesRepository.POINTS_PER_CORRECT_ANSWER) +
+                (if (isPassed) com.example.data.repository.UserPreferencesRepository.BONUS_POINTS_LEVEL_COMPLETED else 0)
+        assertEquals(12, earnedPointsPassed) // 7 + 5 = 12
+
+        val scoreFailed = 3
+        val isFailedPassed = scoreFailed >= 5
+        val earnedPointsFailed = (scoreFailed * com.example.data.repository.UserPreferencesRepository.POINTS_PER_CORRECT_ANSWER) +
+                (if (isFailedPassed) com.example.data.repository.UserPreferencesRepository.BONUS_POINTS_LEVEL_COMPLETED else 0)
+        assertEquals(3, earnedPointsFailed) // 3 + 0 = 3
+
+        // Capped display at 15 points
+        val dailyPoints = 18
+        val target = 15
+        val capped = dailyPoints.coerceAtMost(target)
+        assertEquals(15, capped)
+        val streakText = "3 Days ($capped/$target pts)"
+        assertEquals("3 Days (15/15 pts)", streakText)
+    }
+
+    @Test
+    fun verify_feedback_manager_toggles_and_defaults() {
+        // Test default enabled state
+        com.example.util.FeedbackManager.setSoundEnabled(true)
+        com.example.util.FeedbackManager.setVibrationEnabled(true)
+        assertTrue(com.example.util.FeedbackManager.isSoundEnabled())
+        assertTrue(com.example.util.FeedbackManager.isVibrationEnabled())
+
+        // Test safe execution when enabled
+        com.example.util.FeedbackManager.triggerClick()
+        com.example.util.FeedbackManager.triggerOptionSelected()
+        com.example.util.FeedbackManager.triggerCorrect()
+        com.example.util.FeedbackManager.triggerWrong()
+        com.example.util.FeedbackManager.triggerLevelClear()
+
+        // Test toggling off
+        com.example.util.FeedbackManager.setSoundEnabled(false)
+        com.example.util.FeedbackManager.setVibrationEnabled(false)
+        assertFalse(com.example.util.FeedbackManager.isSoundEnabled())
+        assertFalse(com.example.util.FeedbackManager.isVibrationEnabled())
+
+        // Test safe execution when disabled (must not crash)
+        com.example.util.FeedbackManager.triggerClick()
+        com.example.util.FeedbackManager.triggerOptionSelected()
+        com.example.util.FeedbackManager.triggerCorrect()
+        com.example.util.FeedbackManager.triggerWrong()
+        com.example.util.FeedbackManager.triggerLevelClear()
+
+        // Reset to true
+        com.example.util.FeedbackManager.setSoundEnabled(true)
+        com.example.util.FeedbackManager.setVibrationEnabled(true)
+        assertTrue(com.example.util.FeedbackManager.isSoundEnabled())
+        assertTrue(com.example.util.FeedbackManager.isVibrationEnabled())
+    }
 }
+
+

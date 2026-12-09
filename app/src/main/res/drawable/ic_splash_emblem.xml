@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Subtle circular halo glow inside Android 12+ splash safe zone -->
+    <path
+        android:fillColor="#29FFFFFF"
+        android:pathData="M54,22 A32,32 0 1,1 53.99,22 Z" />
+
+    <!-- Crisp White Graduation Cap Top (Mortarboard Diamond) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,33 L82,44.5 L54,56 L26,44.5 Z" />
+
+    <!-- Cap Skullcap Base -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M36,49.5 L36,61.5 C36,69 72,69 72,61.5 L72,49.5 L54,57 Z" />
+
+    <!-- Clean Inner Collar Cutout Matching Dashboard Royal Blue -->
+    <path
+        android:fillColor="#0066FF"
+        android:pathData="M41,52.5 C44,57 64,57 67,52.5 C67,58 41,58 41,52.5 Z" />
+
+    <!-- Golden Accent Tassel Cord & Bobble -->
+    <path
+        android:strokeColor="#FBBF24"
+        android:strokeWidth="3.0"
+        android:strokeLineCap="round"
+        android:pathData="M77,46.5 L77,64" />
+    <path
+        android:fillColor="#FBBF24"
+        android:pathData="M74.5,63 L79.5,63 L80.5,70 L73.5,70 Z" />
+
+    <!-- Center Button on Cap -->
+    <path
+        android:fillColor="#FBBF24"
+        android:pathData="M54,42.5 A2,2 0 1,1 53.99,42.5 Z" />
+</vector>
