@@ -9,13 +9,7 @@ plugins {
   alias(libs.plugins.roborazzi)
 }
 
-val versionPropsFile = if (rootProject.file("version.properties").exists()) {
-  rootProject.file("version.properties")
-} else if (project.file("version.properties").exists()) {
-  project.file("version.properties")
-} else {
-  rootProject.file("version.properties")
-}
+val versionPropsFile = project.file("version.properties")
 
 val versionProps = Properties().apply {
   if (versionPropsFile.exists()) {
@@ -55,27 +49,17 @@ val appVersionCode: Int = if (isReleaseBuild) {
   FileOutputStream(versionPropsFile).use { out ->
     versionProps.store(out, "Auto-incremented by release build")
   }
-  val secondaryPropsFile = if (versionPropsFile == rootProject.file("version.properties")) {
-    project.file("version.properties")
-  } else {
-    rootProject.file("version.properties")
-  }
-  if (secondaryPropsFile.exists()) {
-    FileOutputStream(secondaryPropsFile).use { out ->
-      versionProps.store(out, "Auto-incremented by release build")
-    }
-  }
   nextCode
 } else {
   currentCode
 }
 
 android {
-  namespace = "com.example"
+  namespace = "in.bitware.quiz4exam"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.aistudio.quiz4exam.wpxqmt"
+    applicationId = "in.bitware.quiz4exam"
     minSdk = 24
     targetSdk = 36
     versionCode = appVersionCode

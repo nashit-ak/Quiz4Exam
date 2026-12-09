@@ -23,7 +23,7 @@
 -keep class kotlin.Metadata { *; }
 
 # 3. Manifest-registered BroadcastReceiver for local daily streak reminders
--keep class com.example.util.StreakReminderReceiver { *; }
+-keep class in.bitware.quiz4exam.util.StreakReminderReceiver { *; }
 
 # 4. Strip verbose, debug, info, and warning logging calls from production release builds
 -assumenosideeffects class android.util.Log {
