@@ -1,4 +1,4 @@
-name: Build Debug APK
+name: Build Signed Release AAB & APK
 
 on:
   push:
@@ -7,11 +7,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  build:
-    name: Build & Release Debug APK
+  build-release:
+    name: Build Signed Release AAB & APK
     runs-on: ubuntu-latest
 
     steps:
@@ -24,112 +24,78 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Verify Java environment
-        run: |
-          java -version
-          echo "JAVA_HOME: $JAVA_HOME"
-          JAVA_MAJOR=$(java -version 2>&1 | awk -F '"' '/version/ {print $2}' | cut -d'.' -f1)
-          if [ -z "$JAVA_MAJOR" ]; then
-            echo "Error: Unable to detect Java major version."
-            exit 1
-          fi
-          echo "Active Java major version: $JAVA_MAJOR"
-          if [ "$JAVA_MAJOR" -lt 17 ]; then
-            echo "Error: Active Java major version ($JAVA_MAJOR) is lower than 17."
-            exit 1
-          fi
-          echo "Java verification successful."
-
-      - name: Set up Gradle 9.3.1
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '9.3.1'
 
-      - name: Create temporary debug keystore
+      - name: Validate signing secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -f "./debug.keystore" ]; then
-            echo "./debug.keystore already exists."
-          else
-            echo "Generating temporary debug.keystore..."
-            keytool -genkeypair \
-              -alias androiddebugkey \
-              -keypass android \
-              -keystore ./debug.keystore \
-              -storepass android \
-              -dname "CN=Android Debug,O=Android,C=US" \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000
-          fi
-          if [ ! -f "./debug.keystore" ]; then
-            echo "Error: ./debug.keystore does not exist and could not be created."
-            exit 1
-          fi
-          echo "debug.keystore confirmed."
-
-      - name: Build debug APK
-        run: gradle :app:assembleDebug --stacktrace --no-daemon
-
-      - name: Verify the APK
-        run: |
-          EXPECTED_APK="app/build/outputs/apk/debug/app-debug.apk"
-          if [ ! -f "$EXPECTED_APK" ]; then
-            echo "Error: Expected debug APK ($EXPECTED_APK) does not exist."
-            echo "Searching only inside app/build/outputs/apk:"
-            if [ -d "app/build/outputs/apk" ]; then
-              find app/build/outputs/apk -name "*.apk"
-            else
-              echo "Directory app/build/outputs/apk does not exist."
+          for var in KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!var}" ]; then
+              echo "Error: Required repository secret $var is missing or empty."
+              exit 1
             fi
-            exit 1
-          fi
-          if [ ! -f "$EXPECTED_APK" ]; then
-            echo "Error: $EXPECTED_APK is not a regular file."
-            exit 1
-          fi
-          if [ ! -s "$EXPECTED_APK" ]; then
-            echo "Error: $EXPECTED_APK is empty."
-            exit 1
-          fi
-          case "$EXPECTED_APK" in
-            *.apk) ;;
-            *) echo "Error: $EXPECTED_APK does not have the .apk extension."; exit 1 ;;
-          esac
-          if [ "$EXPECTED_APK" != "app/build/outputs/apk/debug/app-debug.apk" ]; then
-            echo "Error: Selected APK is not exactly app/build/outputs/apk/debug/app-debug.apk"
-            exit 1
-          fi
-          echo "APK verified successfully: $EXPECTED_APK"
+          done
 
-      - name: Upload debug APK artifact
+      - name: Decode release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          KEYSTORE_FILE="${{ runner.temp }}/quiz4exam-release.jks"
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n' | base64 --decode > "$KEYSTORE_FILE"
+          if [ ! -s "$KEYSTORE_FILE" ]; then
+            echo "Error: Decoded release keystore is empty."
+            exit 1
+          fi
+          chmod 600 "$KEYSTORE_FILE"
+          echo "KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
+
+      - name: Build signed release AAB and APK
+        env:
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          chmod +x ./gradlew
+          ./gradlew bundleRelease assembleRelease \
+            -Pandroid.injected.signing.store.file="$KEYSTORE_PATH" \
+            -Pandroid.injected.signing.store.password="$STORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KEY_PASSWORD" \
+            --stacktrace --no-daemon
+
+      - name: Verify release outputs
+        run: |
+          AAB_COUNT=$(find app/build/outputs/bundle/release -maxdepth 1 -name "*.aab" | wc -l)
+          APK_COUNT=$(find app/build/outputs/apk/release -maxdepth 1 -name "*.apk" | wc -l)
+          if [ "$AAB_COUNT" -eq 0 ]; then
+            echo "Error: No release .aab found in app/build/outputs/bundle/release"
+            exit 1
+          fi
+          if [ "$APK_COUNT" -eq 0 ]; then
+            echo "Error: No release .apk found in app/build/outputs/apk/release"
+            exit 1
+          fi
+          ls -lh app/build/outputs/bundle/release/*.aab app/build/outputs/apk/release/*.apk
+
+      - name: Upload Play Store signed AAB
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: quiz4exam-playstore-aab
+          path: app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
 
-      - name: Prepare the APK release asset
-        run: |
-          APK_FILE="app/build/outputs/apk/debug/app-debug.apk"
-          if [ ! -f "$APK_FILE" ]; then
-            echo "Error: $APK_FILE not found for release preparation."
-            exit 1
-          fi
-          echo "Debug APK ready for release: $APK_FILE"
-          TAG_NAME="v1.0.${{ github.run_number }}"
-          echo "RELEASE_TAG=$TAG_NAME" >> $GITHUB_ENV
-
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+      - name: Upload signed release APK
+        uses: actions/upload-artifact@v4
         with:
-          token: ${{ github.token }}
-          tag_name: "v1.0.${{ github.run_number }}"
-          name: "Quiz4Exam Debug Build v1.0.${{ github.run_number }}"
-          body: |
-            ### Quiz4Exam Automated Debug Build
-            - Commit: `${{ github.sha }}`
-            - Workflow Run: `${{ github.run_number }}`
-            - Download `app-debug.apk` below directly to install on your Android device.
-          files: app/build/outputs/apk/debug/app-debug.apk
-          draft: false
-          prerelease: false
+          name: quiz4exam-signed-apk
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+      - name: Clean up temporary release keystore
+        if: always()
+        run: rm -f "${{ runner.temp }}/quiz4exam-release.jks"
